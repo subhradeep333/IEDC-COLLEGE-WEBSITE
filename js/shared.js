@@ -734,26 +734,26 @@
       ? `
         <a
           href="profile.html"
-          class="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+          class="btn-glass inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
             isProfile
-              ? "border-lab/40 bg-lab-soft text-lab"
-              : "border-border bg-card text-foreground hover:border-lab/40 hover:text-lab"
+              ? "border-lab/40 text-lab"
+              : "text-foreground hover:text-lab"
           }"
         >
-          <span aria-hidden="true" class="inline-flex size-4.5 items-center justify-center rounded-full bg-lab font-mono text-[10px] font-semibold text-white">
+          <span aria-hidden="true" class="btn-glass-icon-pop inline-flex size-4.5 items-center justify-center rounded-full bg-lab font-mono text-[10px] font-semibold text-white">
             ${escapeHtml((user.name[0] || "M").toUpperCase())}
           </span>
           <span class="max-w-22 truncate">${escapeHtml(user.name.split(" ")[0])}</span>
           ${
             savedSlugs.length > 0
-              ? `<span class="rounded bg-secondary px-1 font-mono text-[10px] tabular-nums text-muted-foreground">${savedSlugs.length}</span>`
+              ? `<span class="rounded bg-secondary/80 px-1 font-mono text-[10px] tabular-nums text-muted-foreground">${savedSlugs.length}</span>`
               : ""
           }
         </a>
       `
       : `
-        <a href="login.html" class="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium whitespace-nowrap text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
-          ${ICONS.user("size-3.5 shrink-0")}
+        <a href="login.html" class="btn-glass inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md px-3 text-xs font-medium whitespace-nowrap text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          ${ICONS.user("btn-glass-icon-pop size-3.5 shrink-0")}
           <span>Sign In</span>
         </a>
       `;
@@ -804,22 +804,22 @@
         </nav>
 
         <div class="nav-actions-desktop">
-          <button type="button" id="cmd-trigger-desktop" aria-label="Open quick build and part finder" class="inline-flex h-8 cursor-pointer items-center gap-2 rounded-md border border-border bg-card px-2.5 text-xs font-normal text-muted-foreground shadow-2xs transition-colors hover:border-input hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-            ${ICONS.search("size-3.5 shrink-0")}
+          <button type="button" id="cmd-trigger-desktop" aria-label="Open quick build and part finder" class="btn-glass inline-flex h-8 cursor-pointer items-center gap-2 rounded-md px-2.5 text-xs font-normal text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            ${ICONS.search("btn-glass-icon-tilt size-3.5 shrink-0")}
             <span class="nav-cmd-label">Quick find…</span>
-            <kbd class="rounded-xs border border-border bg-background px-1.5 py-0.5 font-mono text-[0.6875rem] text-muted-foreground">${shortcutHint}</kbd>
+            <kbd class="rounded-xs border border-border/80 bg-background/75 px-1.5 py-0.5 font-mono text-[0.6875rem] text-muted-foreground">${shortcutHint}</kbd>
           </button>
           <span class="nav-divider" aria-hidden="true"></span>
           ${authDesktopHtml}
-          <a href="lab.html#submit" class="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-medium whitespace-nowrap text-primary-foreground shadow-2xs transition-colors hover:bg-lab focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <a href="lab.html#submit" class="btn-glass-primary inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md px-3 text-xs font-medium whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
             <span>Submit a Build</span>
-            ${ICONS.arrowUpRight("size-3.5 shrink-0")}
+            ${ICONS.arrowUpRight("btn-glass-icon-arrow size-3.5 shrink-0")}
           </a>
         </div>
 
         <div class="nav-actions-mobile">
-          <button type="button" id="cmd-trigger-mobile" aria-label="Search builds and parts" class="inline-flex size-10 cursor-pointer items-center justify-center rounded-md border border-border bg-card text-foreground shadow-2xs transition-colors hover:bg-muted">
-            ${ICONS.search("size-4")}
+          <button type="button" id="cmd-trigger-mobile" aria-label="Search builds and parts" class="btn-glass inline-flex size-10 cursor-pointer items-center justify-center rounded-md text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            ${ICONS.search("btn-glass-icon-tilt size-4")}
           </button>
           <button
             type="button"
@@ -866,9 +866,9 @@
             </button>
           </div>
 
-          <button type="button" id="drawer-cmd-trigger" class="inline-flex h-10 w-full cursor-pointer items-center justify-between gap-2 rounded-md border border-border bg-background px-3 text-xs text-muted-foreground transition-colors hover:border-input hover:text-foreground">
+          <button type="button" id="drawer-cmd-trigger" class="btn-glass inline-flex h-10 w-full cursor-pointer items-center justify-between gap-2 rounded-md px-3 text-xs text-muted-foreground hover:text-foreground">
             <span class="inline-flex items-center gap-2">
-              ${ICONS.search("size-3.5 shrink-0")}
+              ${ICONS.search("btn-glass-icon-tilt size-3.5 shrink-0")}
               <span>Search builds, PCBs &amp; BOM…</span>
             </span>
           </button>
@@ -882,9 +882,9 @@
           </div>
         </div>
         <div class="flex flex-col gap-3 border-t border-border pt-3">
-          <a href="lab.html#submit" class="drawer-link inline-flex h-11 items-center justify-center gap-1.5 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-lab">
+          <a href="lab.html#submit" class="drawer-link btn-glass-primary inline-flex h-11 items-center justify-center gap-1.5 rounded-md px-4 text-sm font-medium">
             <span>Submit a Build</span>
-            ${ICONS.arrowUpRight("size-4 shrink-0")}
+            ${ICONS.arrowUpRight("btn-glass-icon-arrow size-4 shrink-0")}
           </a>
           ${authMobileHtml}
           <p class="pt-1 font-mono text-[0.6875rem] text-muted-foreground">${escapeHtml(siteConfig.location)}</p>
