@@ -50,10 +50,12 @@
 
   function measureTextLines(containerEl, text) {
     const wordMatches = Array.from(text.matchAll(/\S+/g));
-    if (wordMatches.length <= 1) return [text];
+    if (wordMatches.length <= 1) return [{ text, start: 0, end: text.length }];
 
     const textNode = containerEl.firstChild;
-    if (!textNode || textNode.nodeType !== Node.TEXT_NODE) return [text];
+    if (!textNode || textNode.nodeType !== Node.TEXT_NODE) {
+      return [{ text, start: 0, end: text.length }];
+    }
 
     const range = document.createRange();
     const lines = [];
@@ -70,7 +72,11 @@
       const top = rects.length > 0 ? Math.round(rects[0].top) : currentTop;
 
       if (currentTop !== null && top !== null && Math.abs(top - currentTop) > 4) {
-        lines.push(text.slice(lineStart, prevWordEnd));
+        lines.push({
+          text: text.slice(lineStart, prevWordEnd),
+          start: lineStart,
+          end: prevWordEnd,
+        });
         lineStart = start;
         currentTop = top;
       } else if (currentTop === null) {
@@ -80,18 +86,39 @@
       prevWordEnd = end;
     }
 
-    lines.push(text.slice(lineStart));
-    return lines.length > 0 ? lines : [text];
+    lines.push({
+      text: text.slice(lineStart),
+      start: lineStart,
+      end: text.length,
+    });
+    return lines.length > 0 ? lines : [{ text, start: 0, end: text.length }];
+  }
+
+  function extractAccentRange(el, fullText) {
+    const accentEl = el.querySelector(".text-lab");
+    if (!accentEl) return null;
+    const accentText = (accentEl.textContent || "").replace(/\s+/g, " ").trim();
+    if (!accentText) return null;
+    const start = fullText.indexOf(accentText);
+    if (start === -1) return null;
+    return { start, end: start + accentText.length, className: "text-lab" };
   }
 
   function startHeroTyping(el, fullText) {
     if (!el || !fullText) return;
+    const existingText = (el.textContent || "").replace(/\s+/g, " ").trim();
+    const hasMatchingHtml = existingText === fullText && el.children.length > 0;
+    const finalHtml = hasMatchingHtml ? el.innerHTML : null;
+    const accentRange = hasMatchingHtml ? extractAccentRange(el, fullText) : null;
+
     const reducedMotion =
       typeof window.matchMedia === "function" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     if (reducedMotion) {
-      el.textContent = fullText;
+      if (!hasMatchingHtml) {
+        el.textContent = fullText;
+      }
       return;
     }
 
@@ -109,21 +136,54 @@
     let lineNodes = [];
     let activeLineIdx = -1;
     let typedTotal = 0;
-    let totalChars = lines.reduce((sum, line) => sum + line.length, 0);
+    let totalChars = lines.reduce((sum, line) => sum + line.text.length, 0);
     let rafId = 0;
     let timerId = 0;
     let finished = false;
     let lastWidth = el.clientWidth;
 
-    function buildLines(progressCount) {
-      overlayEl.textContent = "";
-      lineNodes = lines.map(() => {
-        const span = document.createElement("span");
-        span.className = "typing-line";
+    function createLineSegments(line, span) {
+      const { text, start, end } = line;
+      const segments = [];
+
+      function addPlain(segText) {
         const textNode = document.createTextNode("");
         span.appendChild(textNode);
+        segments.push({ text: segText, textNode });
+      }
+
+      function addAccent(segText) {
+        const accentSpan = document.createElement("span");
+        accentSpan.className = accentRange.className;
+        const textNode = document.createTextNode("");
+        accentSpan.appendChild(textNode);
+        span.appendChild(accentSpan);
+        segments.push({ text: segText, textNode });
+      }
+
+      if (accentRange) {
+        const localStart = Math.max(0, accentRange.start - start);
+        const localEnd = Math.min(text.length, accentRange.end - start);
+        if (localStart < localEnd) {
+          if (localStart > 0) addPlain(text.slice(0, localStart));
+          addAccent(text.slice(localStart, localEnd));
+          if (localEnd < text.length) addPlain(text.slice(localEnd));
+          return segments;
+        }
+      }
+
+      addPlain(text);
+      return segments;
+    }
+
+    function buildLines(progressCount) {
+      overlayEl.textContent = "";
+      lineNodes = lines.map((line) => {
+        const span = document.createElement("span");
+        span.className = "typing-line";
+        const segments = createLineSegments(line, span);
         overlayEl.appendChild(span);
-        return { span, textNode };
+        return { span, segments, length: line.text.length };
       });
       activeLineIdx = -1;
       applyProgress(progressCount);
@@ -133,25 +193,35 @@
       let remaining = progressCount;
       let nextActiveIdx = lines.length - 1;
 
-      for (let i = 0; i < lines.length; i += 1) {
-        const lineText = lines[i];
-        const { textNode } = lineNodes[i];
-        if (remaining >= lineText.length && i < lines.length - 1) {
-          if (textNode.nodeValue !== lineText) {
-            textNode.nodeValue = lineText;
+      for (let i = 0; i < lineNodes.length; i += 1) {
+        const { segments, length: lineLen } = lineNodes[i];
+        if (remaining >= lineLen && i < lineNodes.length - 1) {
+          for (let s = 0; s < segments.length; s += 1) {
+            const seg = segments[s];
+            if (seg.textNode.nodeValue !== seg.text) {
+              seg.textNode.nodeValue = seg.text;
+            }
           }
-          remaining -= lineText.length;
+          remaining -= lineLen;
         } else {
-          const sliceLen = Math.max(0, Math.min(lineText.length, remaining));
-          const nextValue = lineText.slice(0, sliceLen);
-          if (textNode.nodeValue !== nextValue) {
-            textNode.nodeValue = nextValue;
+          let lineRemaining = Math.max(0, Math.min(lineLen, remaining));
+          for (let s = 0; s < segments.length; s += 1) {
+            const seg = segments[s];
+            const sliceLen = Math.max(0, Math.min(seg.text.length, lineRemaining));
+            const nextValue = seg.text.slice(0, sliceLen);
+            if (seg.textNode.nodeValue !== nextValue) {
+              seg.textNode.nodeValue = nextValue;
+            }
+            lineRemaining -= sliceLen;
           }
           nextActiveIdx = i;
           remaining = 0;
-          for (let j = i + 1; j < lines.length; j += 1) {
-            if (lineNodes[j].textNode.nodeValue !== "") {
-              lineNodes[j].textNode.nodeValue = "";
+          for (let j = i + 1; j < lineNodes.length; j += 1) {
+            const nextSegs = lineNodes[j].segments;
+            for (let s = 0; s < nextSegs.length; s += 1) {
+              if (nextSegs[s].textNode.nodeValue !== "") {
+                nextSegs[s].textNode.nodeValue = "";
+              }
             }
           }
           break;
@@ -169,13 +239,13 @@
       const nextLines = measureTextLines(ghostEl, fullText);
       const changed =
         nextLines.length !== lines.length ||
-        nextLines.some((line, idx) => line !== lines[idx]);
+        nextLines.some((line, idx) => line.text !== lines[idx].text);
       if (!changed) return;
 
       const prevTotal = totalChars || 1;
       const ratio = typedTotal / prevTotal;
       lines = nextLines;
-      totalChars = lines.reduce((sum, line) => sum + line.length, 0);
+      totalChars = lines.reduce((sum, line) => sum + line.text.length, 0);
       typedTotal = Math.min(totalChars, Math.round(ratio * totalChars));
       buildLines(typedTotal);
     }
@@ -206,7 +276,11 @@
             caretEl.classList.add("is-done");
             timerId = window.setTimeout(() => {
               el.classList.remove("typing-host");
-              el.textContent = fullText;
+              if (finalHtml !== null) {
+                el.innerHTML = finalHtml;
+              } else {
+                el.textContent = fullText;
+              }
             }, 460);
           }, HOLD_CARET_MS);
           return;

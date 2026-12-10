@@ -139,7 +139,11 @@
 
     const eyebrow = heroSection.querySelector("h1")?.previousElementSibling;
     const headline = heroSection.querySelector("h1");
-    const headlineWords = splitHeadingWords(headline);
+    const usesTyping = Boolean(
+      headline &&
+        (headline.id === "hero-statement" || headline.classList.contains("typing-host"))
+    );
+    const headlineWords = usesTyping ? [] : splitHeadingWords(headline);
     const subhead = document.getElementById("hero-subhead");
     const disciplineBtns = heroSection.querySelectorAll(".hero-discipline-btn");
     const ctaRow = heroSection.querySelector(".hero-cta-row");
@@ -159,7 +163,7 @@
       });
     }
 
-    if (headlineWords.length > 0) {
+    if (!usesTyping && headlineWords.length > 0) {
       tl.from(
         headlineWords,
         {
@@ -172,7 +176,7 @@
         },
         "-=0.28"
       );
-    } else if (headline) {
+    } else if (!usesTyping && headline) {
       tl.from(headline, {
         y: 14,
         opacity: 0,
