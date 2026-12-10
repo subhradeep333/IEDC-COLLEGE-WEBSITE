@@ -62,6 +62,7 @@
     const gsap = ensureGsapReady();
     if (!el || !gsap || el.dataset.counterAnimated === "1") return;
     const raw = (el.textContent || "").trim();
+    if (!/^\d+$/.test(raw)) return;
     const target = Number.parseInt(raw, 10);
     if (!Number.isFinite(target) || target <= 0) return;
 
@@ -143,7 +144,7 @@
     const disciplineBtns = heroSection.querySelectorAll(".hero-discipline-btn");
     const ctaRow = heroSection.querySelector(".hero-cta-row");
     const statItems = heroSection.querySelectorAll("dl > div");
-    const deck = document.getElementById("hero-specimen-deck");
+    const deck = heroSection.querySelector(".hero-specimen-col");
 
     const tl = gsap.timeline({
       defaults: { ease: "power3.out" },
@@ -236,20 +237,23 @@
       );
     }
 
-    ["stat-active", "stat-builds", "stat-domains"].forEach((id) => {
+    ["stat-active", "stat-builds", "stat-domains", "lab-instrument-count", "lab-bookings-count"].forEach((id) => {
       animateCounter(document.getElementById(id), 2);
     });
 
     const ScrollTrigger = getScrollTrigger();
-    const parallaxEl = document.querySelector(
-      "#hero-grid-backdrop .hero-blueprint-parallax"
-    );
-    if (ScrollTrigger && parallaxEl) {
+    const parallaxTrigger =
+      document.getElementById("hero-grid-backdrop") ||
+      document.getElementById("lab-grid-backdrop");
+    const parallaxEl = parallaxTrigger
+      ? parallaxTrigger.querySelector(".hero-blueprint-parallax")
+      : null;
+    if (ScrollTrigger && parallaxEl && parallaxTrigger) {
       gsap.to(parallaxEl, {
         yPercent: 7,
         ease: "none",
         scrollTrigger: {
-          trigger: "#hero-grid-backdrop",
+          trigger: parallaxTrigger,
           start: "top top",
           end: "bottom top",
           scrub: 0.35,
@@ -335,7 +339,7 @@
     const vh = window.innerHeight || 900;
     const headings = Array.from(
       document.querySelectorAll(
-        "#selected > div:first-child h2, #works > div:first-child h2, #capabilities > div:first-child h2, #people > div:first-child h2, #contact h2, main section h1, #lab-capabilities-grid ~ div h2, #book h2, #submit h2, #project-detail-root h1, #project-detail-root section h2"
+        "#selected > div:first-child h2, #works > div:first-child h2, #capabilities > div:first-child h2, #people > div:first-child h2, #contact h2, main section h1, #equipment h2, #inventory h2, #safety h2, #book h2, #submit h2, #project-detail-root h1, #project-detail-root section h2"
       )
     ).filter((el) => {
       if (
@@ -438,6 +442,32 @@
       duration: 0.42,
     });
 
+    revealElements("#equipment-directory-grid > article", {
+      batch: true,
+      y: 12,
+      stagger: 0.04,
+      duration: 0.42,
+    });
+
+    revealElements("#component-inventory-mount", {
+      y: 14,
+      duration: 0.44,
+    });
+
+    revealElements("#safety-protocols-grid > div", {
+      trigger: "#safety-protocols-grid",
+      y: 12,
+      stagger: 0.05,
+      duration: 0.42,
+    });
+
+    revealElements("#book > div > div", {
+      trigger: "#book",
+      y: 14,
+      stagger: 0.08,
+      duration: 0.46,
+    });
+
     revealElements("#submission-steps > div", {
       trigger: "#submission-steps",
       y: 12,
@@ -445,7 +475,17 @@
       duration: 0.42,
     });
 
+    revealElements("#submission-toolkit", { y: 14, duration: 0.46 });
+
     revealElements("#contact > div", { y: 12, duration: 0.42, start: "top 98%" });
+
+    revealElements("#site-footer .footer-col", {
+      trigger: "#site-footer",
+      y: 12,
+      stagger: 0.06,
+      duration: 0.44,
+      start: "top 98%",
+    });
 
     // Project detail, auth & profile progressive blocks
     const detailBlocks = resolveTargets("#project-detail-root > section, #project-detail-root > nav");
@@ -504,7 +544,7 @@
 
     root
       .querySelectorAll(
-        "#projects-grid article, #home-capabilities-grid > div, #lab-capabilities-grid > div, #submission-steps > div"
+        "#projects-grid article, #equipment-directory-grid article, #home-capabilities-grid > div, #lab-capabilities-grid > div"
       )
       .forEach((el) => {
         bindHoverLift(el, -3);
@@ -512,7 +552,7 @@
 
     root
       .querySelectorAll(
-        "[data-specimen-idx], [data-stage-idx], [data-domain], [data-clear-chip], [data-bom-cat], [data-profile-tab]"
+        "[data-specimen-idx], [data-stage-idx], [data-domain], [data-clear-chip], [data-bom-cat], [data-profile-tab], [data-tk-tab], [data-bay-group], [data-eq-cat], [data-inv-cat], [data-pick-slot], [data-jump-step]"
       )
       .forEach((el) => {
         bindPress(el, 0.97);

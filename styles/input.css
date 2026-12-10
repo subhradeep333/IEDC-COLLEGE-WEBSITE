@@ -912,7 +912,8 @@ dialog.lab-dialog::backdrop {
   .hero-specimen-col {
     justify-self: end;
     width: 100%;
-    max-width: 48rem;
+    max-width: 48.875rem;
+    padding-right: 0.875rem;
   }
 }
 
@@ -923,6 +924,10 @@ dialog.lab-dialog::backdrop {
   .hero-copy-col {
     max-width: 36.5rem;
     padding-left: 1.25rem;
+  }
+  .hero-specimen-col {
+    max-width: 49.25rem;
+    padding-right: 1.25rem;
   }
 }
 

@@ -1083,19 +1083,139 @@
     const footer = document.getElementById("site-footer");
     if (!footer) return;
     const { siteConfig, HARDWARE_PROJECTS } = window.IEDC;
-    footer.className = "border-t border-border bg-background";
+    const auth = window.IEDCAuth;
+    const user = auth ? auth.getUser() : null;
+    const year = new Date().getFullYear();
+
+    const quickLinks = [
+      { label: "Home", href: "index.html" },
+      { label: "Selected Builds", href: "index.html#selected" },
+      { label: "All Hardware Works", href: "index.html#works" },
+      { label: "Lab Capabilities", href: "index.html#capabilities" },
+      { label: "Mentors & Lab Leads", href: "index.html#people" },
+      { label: "Reserve Bench Slot", href: "lab.html#book" },
+      { label: "Submit a Build", href: "lab.html#submit" },
+      {
+        label: user ? "Member Workbench" : "Sign In / Workbench",
+        href: user ? "profile.html" : "login.html",
+      },
+    ];
+
+    footer.className = "border-t border-border bg-background text-foreground";
     footer.innerHTML = `
-      <div class="mx-auto flex w-full max-w-328 flex-col justify-between gap-4 px-5 py-8 sm:flex-row sm:items-center sm:px-8 lg:px-10">
-        <div>
-          <p class="font-heading text-[0.9375rem] font-semibold text-foreground">${escapeHtml(siteConfig.shortName)}</p>
-          <p class="text-xs text-muted-foreground">${escapeHtml(siteConfig.collegeName)} · ${escapeHtml(siteConfig.location)}</p>
+      <div class="mx-auto w-full max-w-328 px-5 pt-14 pb-8 sm:px-8 lg:px-10">
+        <div class="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-12 lg:gap-8">
+          <div class="footer-col flex flex-col justify-between gap-6 md:col-span-2 lg:col-span-5">
+            <div class="flex flex-col gap-4">
+              <div class="flex items-center gap-3 border-b border-border pb-4">
+                <span aria-hidden="true" class="inline-flex size-9 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground">
+                  ${ICONS.cpu("size-4")}
+                </span>
+                <div class="min-w-0">
+                  <p class="font-heading text-lg leading-tight font-bold tracking-tight text-foreground">${escapeHtml(siteConfig.shortName)}</p>
+                  <p class="font-mono text-[0.6875rem] tracking-wider uppercase text-lab">${escapeHtml(siteConfig.collegeName)}</p>
+                </div>
+              </div>
+              <p class="max-w-lg text-sm leading-relaxed text-pretty text-muted-foreground">
+                ${escapeHtml(siteConfig.description)} Dedicated to fostering student prototyping, open schematics, and real-world engineering validation on campus.
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 border-t border-border/70 pt-4 font-mono text-xs text-muted-foreground">
+              <span class="inline-flex items-center gap-2 whitespace-nowrap text-lab">
+                <span aria-hidden="true" class="size-1.5 rounded-full bg-lab"></span>
+                <span>LAB OPERATIONAL</span>
+              </span>
+              <span aria-hidden="true" class="text-border">·</span>
+              <span class="whitespace-nowrap tabular-nums">${HARDWARE_PROJECTS.length} documented builds</span>
+              <span aria-hidden="true" class="text-border">·</span>
+              <span class="whitespace-nowrap">Open Hardware Archive</span>
+            </div>
+          </div>
+
+          <div class="footer-col lg:col-span-3">
+            <h4 class="border-b border-border pb-2.5 font-heading text-sm font-semibold text-foreground">
+              Quick Links
+            </h4>
+            <ul class="mt-4 grid grid-cols-2 gap-x-4 gap-y-2.5 text-sm sm:grid-cols-1">
+              ${quickLinks
+                .map(
+                  (link) => `
+                  <li>
+                    <a
+                      href="${link.href}"
+                      class="inline-flex items-center gap-1.5 text-muted-foreground transition-colors duration-150 hover:text-lab focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <span>${escapeHtml(link.label)}</span>
+                    </a>
+                  </li>
+                `
+                )
+                .join("")}
+            </ul>
+          </div>
+
+          <div class="footer-col flex flex-col gap-4 lg:col-span-4">
+            <h4 class="border-b border-border pb-2.5 font-heading text-sm font-semibold text-foreground">
+              Contact &amp; Venue
+            </h4>
+            <div class="flex flex-col gap-1.5 text-sm">
+              <p class="font-semibold text-foreground">${escapeHtml(siteConfig.location)}</p>
+              <p class="text-xs leading-relaxed text-muted-foreground">${escapeHtml(siteConfig.venueAddress || siteConfig.collegeName)}</p>
+              <div class="mt-1.5 flex flex-col gap-1 text-xs">
+                <a
+                  href="mailto:${escapeHtml(siteConfig.coordinatorEmail)}"
+                  class="inline-flex w-fit items-center gap-1.5 font-mono text-foreground transition-colors hover:text-lab"
+                >
+                  <span>${escapeHtml(siteConfig.coordinatorEmail)}</span>
+                </a>
+                ${
+                  siteConfig.hours
+                    ? `<span class="font-mono text-muted-foreground">${escapeHtml(siteConfig.hours)}</span>`
+                    : ""
+                }
+              </div>
+            </div>
+
+            ${
+              siteConfig.mapEmbedUrl
+                ? `
+              <div class="overflow-hidden rounded-lg border border-border bg-card shadow-2xs">
+                <iframe
+                  title="${escapeHtml(siteConfig.shortName)} Campus Map"
+                  src="${escapeHtml(siteConfig.mapEmbedUrl)}"
+                  width="100%"
+                  height="152"
+                  style="border: 0"
+                  loading="lazy"
+                  referrerpolicy="no-referrer-when-downgrade"
+                  class="block w-full"
+                ></iframe>
+                ${
+                  siteConfig.mapDirectionsUrl
+                    ? `<div class="flex items-center justify-between border-t border-border bg-card px-3 py-1.5 font-mono text-[0.6875rem]">
+                        <span class="text-muted-foreground">Campus Makerspace Location</span>
+                        <a href="${escapeHtml(siteConfig.mapDirectionsUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 font-medium text-lab hover:underline">
+                          <span>Open Map</span>
+                          ${ICONS.externalLink("size-3")}
+                        </a>
+                      </div>`
+                    : ""
+                }
+              </div>
+            `
+                : ""
+            }
+          </div>
         </div>
-        <div class="flex flex-wrap items-center gap-5 text-xs text-muted-foreground">
-          <span class="font-mono tabular-nums">${HARDWARE_PROJECTS.length} documented builds</span>
-          <a href="index.html#selected" class="transition-colors hover:text-foreground">Selected Work</a>
-          <a href="index.html#capabilities" class="transition-colors hover:text-foreground">Capabilities</a>
-          <a href="profile.html" class="transition-colors hover:text-foreground">Workbench</a>
-          <a href="lab.html#submit" class="font-medium text-lab underline-offset-4 hover:underline">Submit Project</a>
+
+        <div class="mt-10 flex flex-col items-start justify-between gap-3 border-t border-border pt-6 text-xs text-muted-foreground sm:flex-row sm:items-center">
+          <p class="font-mono tabular-nums">&copy; ${year} ${escapeHtml(siteConfig.shortName)} · ${escapeHtml(siteConfig.collegeName)}. All rights reserved.</p>
+          <div class="flex flex-wrap items-center gap-4">
+            <a href="lab.html#book" class="transition-colors hover:text-foreground">Equipment Booking</a>
+            <span aria-hidden="true" class="text-border">·</span>
+            <a href="lab.html#submit" class="font-medium text-lab hover:underline">Submit a Build</a>
+          </div>
         </div>
       </div>
     `;

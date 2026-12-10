@@ -113,6 +113,21 @@
       guestSavedSlugs: [],
       submittedBuilds: [],
       bookings: SEEDED_BOOKINGS.slice(),
+      componentRequests: [
+        {
+          id: "req-seed-1",
+          memberId: "member-arjun",
+          componentId: "cmp-rplidar-a2",
+          componentName: "RPLIDAR A2M12 360° Laser Scanner",
+          assetType: "Reusable Asset",
+          quantity: 1,
+          projectTitle: "Kinetix AGV Navigation",
+          purpose: "Campus corridor SLAM mapping trials",
+          returnDate: "2026-04-28",
+          status: "Approved",
+          createdAt: "2026-04-10T11:00:00.000Z",
+        },
+      ],
     };
   }
 
@@ -140,6 +155,9 @@
           : Array.isArray(parsed.bookings)
             ? parsed.bookings
             : fallback.bookings,
+        componentRequests: Array.isArray(parsed.componentRequests)
+          ? parsed.componentRequests
+          : fallback.componentRequests,
       };
     } catch {
       return fallback;
@@ -1308,12 +1326,58 @@
     const baseSlug = slugifyTitle(input.title);
     const uniqueSlug = baseSlug + "-" + Date.now().toString(36).slice(-4);
     const coverImage =
+      (input.coverImage && String(input.coverImage).trim()) ||
       DOMAIN_COVER_IMAGES[input.domain] ||
       "images/projects/stm32-cnc-pcb-mill.jpg";
     const builder = getUser() || SEEDED_MEMBERS[0];
+    const seqNum = String(7 + state.submittedBuilds.length + 1).padStart(3, "0");
+    const trackingId = `IEDC-${Number(input.year) || 2026}-PRJ-${seqNum}`;
+
+    const customTeam =
+      Array.isArray(input.teamMembers) && input.teamMembers.length > 0
+        ? input.teamMembers
+        : [
+            {
+              name: (input.teamLeader && String(input.teamLeader).trim()) || builder.name,
+              role: builder.role || "Lead Builder",
+              department:
+                (input.department && String(input.department).trim()) ||
+                builder.department,
+              batchYear: builder.batchYear,
+              githubUrl:
+                (input.githubUrl && input.githubUrl.trim()) || builder.githubUrl,
+            },
+          ];
+
+    const customLinks = {};
+    if (input.githubUrl && String(input.githubUrl).trim()) {
+      customLinks.github = String(input.githubUrl).trim();
+    }
+    if (input.schematicUrl && String(input.schematicUrl).trim()) {
+      customLinks.schematic = String(input.schematicUrl).trim();
+    }
+    if (input.cadUrl && String(input.cadUrl).trim()) {
+      customLinks.cad = String(input.cadUrl).trim();
+    }
+    if (input.demoVideoUrl && String(input.demoVideoUrl).trim()) {
+      customLinks.demoVideo = String(input.demoVideoUrl).trim();
+    }
+
+    const extraBom = [];
+    if (input.sensors && String(input.sensors).trim()) {
+      extraBom.push({
+        partName: String(input.sensors).trim(),
+        partNumber: "SNS-ARRAY-01",
+        category: "Sensor",
+        quantity: 1,
+        notes: "Primary sensing subsystem declared in student dossier",
+      });
+    }
 
     const project = {
       slug: uniqueSlug,
+      trackingId,
+      trackingStatus: "Published",
       title: String(input.title || "").trim(),
       tagline: String(input.tagline || "").trim(),
       domain: input.domain,
@@ -1349,8 +1413,8 @@
           value: String(input.primaryPlatform || "").trim(),
         },
         {
-          label: "Submitted By",
-          value: builder.name + " (" + builder.department + ")",
+          label: "Dossier ID",
+          value: trackingId,
         },
       ],
       bom: [
@@ -1359,24 +1423,17 @@
           partNumber: "MCU-CORE-01",
           category: "Compute",
           quantity: 1,
-          notes: "Core compute / controller board logged in student submission",
+          notes: input.softwareStack
+            ? `Firmware & Software: ${String(input.softwareStack).trim()}`
+            : "Core compute / controller board logged in student submission",
         },
+        ...extraBom,
       ],
-      team: [
-        {
-          name: builder.name,
-          role: builder.role || "Lead Builder",
-          department: builder.department,
-          batchYear: builder.batchYear,
-          githubUrl:
-            (input.githubUrl && input.githubUrl.trim()) || builder.githubUrl,
-        },
-      ],
-      mentor: "IEDC Bench Review Queue",
-      links:
-        input.githubUrl && input.githubUrl.trim()
-          ? { github: input.githubUrl.trim() }
-          : {},
+      team: customTeam,
+      mentor:
+        (input.mentor && String(input.mentor).trim()) ||
+        "IEDC Bench Review Queue",
+      links: customLinks,
     };
 
     commit((prev) =>
@@ -1430,7 +1487,7 @@
         date: safeDate,
         slot: String(input.slot || "").trim().slice(0, 40) || "14:00 – 16:00",
         projectNote: String(input.projectNote || "").trim().slice(0, 500),
-        status: "Confirmed",
+        status: input.status === "Waitlisted" ? "Waitlisted" : "Confirmed",
         createdAt: new Date().toISOString(),
       };
 
@@ -1465,7 +1522,7 @@
       date: input.date,
       slot: input.slot,
       projectNote: String(input.projectNote || "").trim(),
-      status: "Confirmed",
+      status: input.status === "Waitlisted" ? "Waitlisted" : "Confirmed",
       createdAt: new Date().toISOString(),
     };
     commit((prev) =>
@@ -1495,6 +1552,89 @@
     commit((prev) =>
       Object.assign({}, prev, {
         bookings: prev.bookings.filter((b) => b.id !== id),
+      })
+    );
+    return { ok: true };
+  }
+
+  async function rescheduleBenchBooking(id, nextDate, nextSlot) {
+    const cleanDate = String(nextDate || "").trim().slice(0, 10);
+    const cleanSlot = String(nextSlot || "").trim().slice(0, 40);
+    if (!cleanDate || !cleanSlot) {
+      return { ok: false, error: "Choose a valid date and time slot." };
+    }
+    if (cloudConfigured) {
+      if (!fbServices || !cloudUser) {
+        return { ok: false, error: "Sign in to reschedule bookings." };
+      }
+      cloudBookings = cloudBookings.map((b) =>
+        b.id === id ? Object.assign({}, b, { date: cleanDate, slot: cleanSlot }) : b
+      );
+      notify();
+      try {
+        await fbServices.updateDoc(fbServices.doc(fbServices.db, "bookings", id), {
+          date: cleanDate,
+          slot: cleanSlot,
+        });
+        return { ok: true };
+      } catch (err) {
+        return {
+          ok: false,
+          error: formatFirebaseError(err, "Unable to reschedule bench booking."),
+        };
+      }
+    }
+    commit((prev) =>
+      Object.assign({}, prev, {
+        bookings: prev.bookings.map((b) =>
+          b.id === id
+            ? Object.assign({}, b, { date: cleanDate, slot: cleanSlot })
+            : b
+        ),
+      })
+    );
+    return { ok: true };
+  }
+
+  function getComponentRequests() {
+    const user = getUser();
+    const list = state.componentRequests || [];
+    if (!user) return list.filter((r) => r.memberId === "guest-session");
+    return list.filter(
+      (r) => r.memberId === (user.uid || user.id) || r.memberId === "guest-session"
+    );
+  }
+
+  function addComponentRequest(input) {
+    const user = getUser();
+    const req = {
+      id: "req-" + Date.now().toString(36),
+      memberId: (user && (user.uid || user.id)) || "guest-session",
+      memberName: (user && user.name) || "Lab Guest",
+      componentId: String(input.componentId || "").trim(),
+      componentName: String(input.componentName || "").trim(),
+      assetType: String(input.assetType || "Consumable"),
+      quantity: Math.max(1, Number(input.quantity) || 1),
+      projectTitle: String(input.projectTitle || "").trim(),
+      purpose: String(input.purpose || "").trim(),
+      returnDate: String(input.returnDate || "").trim(),
+      status: "Pending Review",
+      createdAt: new Date().toISOString(),
+    };
+    commit((prev) =>
+      Object.assign({}, prev, {
+        componentRequests: [req, ...(prev.componentRequests || [])],
+      })
+    );
+    return { ok: true, request: req };
+  }
+
+  function cancelComponentRequest(id) {
+    commit((prev) =>
+      Object.assign({}, prev, {
+        componentRequests: (prev.componentRequests || []).filter(
+          (r) => r.id !== id
+        ),
       })
     );
     return { ok: true };
@@ -1695,6 +1835,7 @@
     getSubmittedBuilds,
     getAllProjects,
     getBookings,
+    getComponentRequests,
     signIn,
     signInWithGoogle,
     sendPasswordReset,
@@ -1714,6 +1855,9 @@
     deleteSubmittedBuild,
     addBenchBooking,
     cancelBenchBooking,
+    rescheduleBenchBooking,
+    addComponentRequest,
+    cancelComponentRequest,
     subscribe,
   };
 })();
