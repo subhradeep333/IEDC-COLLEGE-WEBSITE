@@ -746,8 +746,16 @@
           .join("")}
       </div>
 
-      <div>${panelHtml}</div>
+      <div id="profile-tab-panel">${panelHtml}</div>
     `;
+
+    if (render._mounted && window.IEDCMotion) {
+      const panelEl = document.getElementById("profile-tab-panel");
+      if (panelEl) window.IEDCMotion.animateSwap(panelEl, { y: 8, duration: 0.28 });
+      window.IEDCMotion.bindTactile(root);
+      window.IEDCMotion.refreshScroll();
+    }
+    render._mounted = true;
 
     // Bind events
     const signOutBtn = document.getElementById("profile-signout");

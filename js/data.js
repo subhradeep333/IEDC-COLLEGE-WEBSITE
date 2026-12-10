@@ -11,46 +11,56 @@
   const PIPELINE_STAGES = [
     {
       step: "01",
-      title: "Schematic & CAD",
-      detail: "KiCad layout, STEP enclosure, and BOM freeze",
+      title: "Idea",
+      detail: "Campus problem definition, specs & feasibility brief",
     },
     {
       step: "02",
-      title: "Bench Fabrication",
-      detail: "2-layer PCB mill/reflow & carbon-nylon prints",
+      title: "Design",
+      detail: "KiCad 4-layer schematic, STEP CAD & BOM freeze",
     },
     {
       step: "03",
-      title: "Scope & Load Verify",
-      detail: "Power rail ripple, bus decode & thermal check",
+      title: "Prototype",
+      detail: "PCB mill/reflow, firmware bring-up & CNC chassis",
     },
     {
       step: "04",
-      title: "Portfolio Publish",
-      detail: "Photos, BOM & firmware links documented",
+      title: "Testing",
+      detail: "Oscilloscope rail ripple, bus decode & load stress",
+    },
+    {
+      step: "05",
+      title: "Deployment",
+      detail: "Campus field validation, open repo & portfolio publish",
     },
   ];
 
   const STAGE_GATES = {
     "01": {
+      deliverable: "Engineering requirement spec & block architecture diagram",
+      verification: "Power budget & component availability check",
+      signoff: "IEDC Proposal Review",
+    },
+    "02": {
       deliverable: "KiCad 4-layer schematic, DRC report & STEP enclosure",
       verification: "ERC/DRC zero-error export + BOM freeze",
       signoff: "Hardware Lead Design Review",
     },
-    "02": {
-      deliverable: "Milled or reflowed PCB + PA12 / aluminum mechanical chassis",
+    "03": {
+      deliverable: "Milled/reflowed PCB + PA12 or 6061-T6 machined assembly",
       verification: "Continuity check & dry-fit dimensional tolerance",
       signoff: "Makerspace Bench Check",
     },
-    "03": {
-      deliverable: "Power rail scope captures & bus logic decode traces",
+    "04": {
+      deliverable: "Power rail scope captures & CAN/SPI logic traces",
       verification: "Ripple < 50 mV, thermal camera load profile",
       signoff: "Faculty Advisor Safety Sign-off",
     },
-    "04": {
-      deliverable: "16:10 bench photography, complete BOM & repo links",
+    "05": {
+      deliverable: "16:10 bench photography, verified BOM & firmware release",
       verification: "npm run validate && npm run check:js",
-      signoff: "Published to IEDC Portfolio",
+      signoff: "Published to IEDC Studio Archive",
     },
   };
 
@@ -191,7 +201,7 @@
         },
         {
           id: "carrier-pcb",
-          label: "Custom Carrier PCB",
+          label: "STM32 Controller PCB",
           spec: "4-Layer FR4 · STM32F405",
           detail:
             "Closed-loop PID wheel odometry at 1 kHz with isolated CAN transceiver.",
@@ -199,13 +209,31 @@
           yPercent: 54,
         },
         {
-          id: "drivetrain",
-          label: "Mecanum Drivetrain",
-          spec: "4x 24V BLDC · 1024 PPR Encoders",
+          id: "motor-driver",
+          label: "Motor Driver Stage",
+          spec: "4x 24V BLDC · CAN Bus",
           detail:
-            "Holonomic strafe capability inside narrow 90 cm makerspace aisles.",
+            "Differential CAN-FD wheel velocity commands with hardware E-stop.",
+          xPercent: 64,
+          yPercent: 60,
+        },
+        {
+          id: "battery-module",
+          label: "Battery Module",
+          spec: "24V 10Ah LiFePO4 Pack",
+          detail:
+            "3.5 hr continuous duty cycle with smart BMS current telemetry.",
+          xPercent: 31,
+          yPercent: 62,
+        },
+        {
+          id: "chassis-arch",
+          label: "Chassis & Mecanum",
+          spec: "6061-T6 Extrusion · ±2.5 cm",
+          detail:
+            "Holonomic 18 kg payload platform machined for narrow lab aisles.",
           xPercent: 46,
-          yPercent: 76,
+          yPercent: 77,
         },
       ],
       problemStatement:
@@ -392,6 +420,35 @@
             "Custom Artix-7 carrier board with BNC analog front-end and live FFT display.",
         },
       ],
+      calloutPins: [
+        {
+          id: "fpga-core",
+          label: "Artix-7 FPGA Fabric",
+          spec: "XC7A35T · 1024-pt SDF FFT",
+          detail:
+            "Streaming Radix-2^2 pipelined FFT computed directly in DSP48 slices.",
+          xPercent: 48,
+          yPercent: 46,
+        },
+        {
+          id: "afe-bnc",
+          label: "BNC Analog Front-End",
+          spec: "OPA1612 + CS5361 24-bit ADC",
+          detail:
+            "LDO-isolated ±96 dBFS low-noise audio capture stage at 192 kSPS.",
+          xPercent: 29,
+          yPercent: 62,
+        },
+        {
+          id: "ips-lcd",
+          label: "IPS Spectrum Readout",
+          spec: "60 FPS SPI DMA Display",
+          detail:
+            "Real-time logarithmic bin visualization with peak-hold markers.",
+          xPercent: 69,
+          yPercent: 34,
+        },
+      ],
       problemStatement:
         "Microcontroller-based FFT analyzers struggle with sub-millisecond latency at 192 kHz stereo sampling when students debug analog audio filters and class-D amplifiers in the lab.",
       architectureSummary:
@@ -558,6 +615,35 @@
           src: "images/projects/emg-bionic-prosthetic-hand.jpg",
           caption:
             "Carbon-nylon articulated hand linked to custom forearm analog EMG front-end PCB.",
+        },
+      ],
+      calloutPins: [
+        {
+          id: "pa12-fingers",
+          label: "Articulated Phalanges",
+          spec: "Carbon-Nylon PA12 · 410 g",
+          detail:
+            "Compliant flexure joints printed in carbon-reinforced nylon for 4 functional grips.",
+          xPercent: 49,
+          yPercent: 28,
+        },
+        {
+          id: "tendon-actuators",
+          label: "Tendon Actuator Bay",
+          spec: "5x Micro Linear Servos · 85 ms",
+          detail:
+            "UHMWPE braided tendon routing concealed inside the forearm shell.",
+          xPercent: 52,
+          yPercent: 58,
+        },
+        {
+          id: "emg-afe",
+          label: "EMG Analog Front-End",
+          spec: "Dual INA333 + RP2040 TinyML",
+          detail:
+            "20–450 Hz bandpass amplification with driven right-leg (DRL) 50 Hz rejection.",
+          xPercent: 40,
+          yPercent: 76,
         },
       ],
       problemStatement:

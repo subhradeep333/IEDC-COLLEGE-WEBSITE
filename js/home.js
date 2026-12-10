@@ -182,9 +182,9 @@
 
     buildLines(0);
 
-    const CHAR_INTERVAL_MS = 68;
-    const START_DELAY_MS = 240;
-    const HOLD_CARET_MS = 1600;
+    const CHAR_INTERVAL_MS = 32;
+    const START_DELAY_MS = 420;
+    const HOLD_CARET_MS = 1400;
     let lastTick = 0;
 
     function frame(now) {
@@ -258,69 +258,282 @@
   if (elCohorts) elCohorts.textContent = yearsRange;
   if (elCtaLoc) elCtaLoc.textContent = siteConfig.location;
 
-  // Hero Specimen Deck (3 featured builds)
+  const tickerEl = document.getElementById("hero-ticker");
+  const TICKER_ITEMS = [
+    "STM32 DEVELOPMENT",
+    "PCB DESIGN",
+    "ROBOTICS",
+    "CAD / CAM",
+    "FIRMWARE",
+  ];
+  let tickerIdx = 0;
+  if (
+    tickerEl &&
+    !(
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+  ) {
+    const tickerTimer = window.setInterval(() => {
+      tickerIdx = (tickerIdx + 1) % TICKER_ITEMS.length;
+      const nextLabel = TICKER_ITEMS[tickerIdx];
+      if (window.Motion && typeof window.Motion.animate === "function") {
+        window.Motion.animate(
+          tickerEl,
+          { opacity: [1, 0], y: [0, -5] },
+          { duration: 0.16, ease: "easeIn" }
+        ).finished.then(() => {
+          tickerEl.textContent = nextLabel;
+          window.Motion.animate(
+            tickerEl,
+            { opacity: [0, 1], y: [5, 0] },
+            { duration: 0.24, ease: [0.22, 1, 0.36, 1] }
+          );
+        });
+      } else {
+        tickerEl.style.opacity = "0";
+        window.setTimeout(() => {
+          tickerEl.textContent = nextLabel;
+          tickerEl.style.opacity = "1";
+        }, 160);
+      }
+    }, 2600);
+    window.addEventListener("pagehide", () => window.clearInterval(tickerTimer), {
+      once: true,
+    });
+  }
+
+  // Hero Interactive Studio Showcase (3 flagship specimens + pins + CAD blueprint)
   const specimenRoot = document.getElementById("hero-specimen-deck");
   const specimenSlugs = [
     "autonomous-warehouse-rover",
     "emg-bionic-prosthetic-hand",
     "artix7-fpga-dsp-analyzer",
   ];
+  const SPECIMEN_BLUEPRINTS = {
+    "autonomous-warehouse-rover": `
+      <svg viewBox="0 0 640 400" class="size-full" fill="none" aria-hidden="true">
+        <defs>
+          <pattern id="bp-agv-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+            <path d="M 24 0 L 0 0 0 24" stroke="#0e5a4c" stroke-opacity="0.16" stroke-width="0.8"/>
+          </pattern>
+        </defs>
+        <rect width="640" height="400" fill="url(#bp-agv-grid)"/>
+        <g stroke="#0e5a4c" stroke-width="1.5">
+          <rect x="200" y="95" width="240" height="210" rx="10" fill="#ffffff" fill-opacity="0.7"/>
+          <rect x="158" y="108" width="32" height="58" rx="4" stroke="#9e4314" fill="#e4eeeb" fill-opacity="0.8"/>
+          <rect x="450" y="108" width="32" height="58" rx="4" stroke="#9e4314" fill="#e4eeeb" fill-opacity="0.8"/>
+          <rect x="158" y="234" width="32" height="58" rx="4" stroke="#9e4314" fill="#e4eeeb" fill-opacity="0.8"/>
+          <rect x="450" y="234" width="32" height="58" rx="4" stroke="#9e4314" fill="#e4eeeb" fill-opacity="0.8"/>
+          <circle cx="320" cy="145" r="34" stroke-dasharray="5 3"/>
+          <circle cx="320" cy="145" r="14" fill="#e4eeeb"/>
+          <rect x="255" y="198" width="130" height="62" rx="4" stroke-dasharray="4 3"/>
+          <line x1="200" y1="330" x2="440" y2="330" stroke-width="1"/>
+          <line x1="200" y1="322" x2="200" y2="338" stroke-width="1"/>
+          <line x1="440" y1="322" x2="440" y2="338" stroke-width="1"/>
+        </g>
+        <g fill="#0e5a4c" font-family="IBM Plex Mono, monospace" font-size="11">
+          <text x="320" y="348" text-anchor="middle">CHASSIS WIDTH 460 mm · ±2.5 cm SLAM</text>
+          <text x="320" y="234" text-anchor="middle" fill="#9e4314">JETSON ORIN NANO + STM32F405 CAN</text>
+          <text x="320" y="76" text-anchor="middle">360° RPLIDAR A2M12 SCAN PLANE</text>
+        </g>
+      </svg>
+    `,
+    "emg-bionic-prosthetic-hand": `
+      <svg viewBox="0 0 640 400" class="size-full" fill="none" aria-hidden="true">
+        <defs>
+          <pattern id="bp-emg-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+            <path d="M 24 0 L 0 0 0 24" stroke="#0e5a4c" stroke-opacity="0.16" stroke-width="0.8"/>
+          </pattern>
+        </defs>
+        <rect width="640" height="400" fill="url(#bp-emg-grid)"/>
+        <g stroke="#0e5a4c" stroke-width="1.5">
+          <rect x="240" y="155" width="160" height="118" rx="14" fill="#ffffff" fill-opacity="0.72"/>
+          <rect x="246" y="74" width="26" height="72" rx="6" fill="#e4eeeb" fill-opacity="0.65"/>
+          <rect x="284" y="60" width="26" height="86" rx="6" fill="#e4eeeb" fill-opacity="0.65"/>
+          <rect x="322" y="64" width="26" height="82" rx="6" fill="#e4eeeb" fill-opacity="0.65"/>
+          <rect x="360" y="84" width="26" height="62" rx="6" fill="#e4eeeb" fill-opacity="0.65"/>
+          <rect x="180" y="182" width="50" height="26" rx="6" stroke="#9e4314"/>
+          <path d="M259 155 V295 M297 155 V295 M335 155 V295 M373 155 V295" stroke="#9e4314" stroke-dasharray="4 3"/>
+          <rect x="260" y="295" width="120" height="46" rx="4" fill="#ffffff" fill-opacity="0.75"/>
+        </g>
+        <g fill="#0e5a4c" font-family="IBM Plex Mono, monospace" font-size="11">
+          <text x="320" y="42" text-anchor="middle">PA12 CARBON-NYLON TENDON LINKAGE</text>
+          <text x="320" y="322" text-anchor="middle" fill="#9e4314">INA333 EMG AFE + RP2040 (85 ms)</text>
+        </g>
+      </svg>
+    `,
+    "artix7-fpga-dsp-analyzer": `
+      <svg viewBox="0 0 640 400" class="size-full" fill="none" aria-hidden="true">
+        <defs>
+          <pattern id="bp-fpga-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+            <path d="M 24 0 L 0 0 0 24" stroke="#0e5a4c" stroke-opacity="0.16" stroke-width="0.8"/>
+          </pattern>
+        </defs>
+        <rect width="640" height="400" fill="url(#bp-fpga-grid)"/>
+        <g stroke="#0e5a4c" stroke-width="1.5">
+          <rect x="76" y="148" width="108" height="88" rx="6" fill="#ffffff" fill-opacity="0.75"/>
+          <rect x="236" y="128" width="166" height="128" rx="6" stroke="#9e4314" fill="#ffffff" fill-opacity="0.8"/>
+          <rect x="454" y="148" width="112" height="88" rx="6" fill="#ffffff" fill-opacity="0.75"/>
+          <path d="M184 192 H236 M402 192 H454" stroke-width="2" marker-end="url(#arrow)"/>
+          <path d="M96 310 C130 310 144 265 178 278 C210 290 226 318 260 284 C294 252 318 320 358 292 C398 264 420 308 462 308 H548" stroke="#9e4314" stroke-width="1.6"/>
+        </g>
+        <g fill="#0e5a4c" font-family="IBM Plex Mono, monospace" font-size="11">
+          <text x="130" y="188" text-anchor="middle">BNC + OPA1612</text>
+          <text x="130" y="206" text-anchor="middle">CS5361 24-BIT</text>
+          <text x="319" y="184" text-anchor="middle" fill="#9e4314">ARTIX-7 XC7A35T</text>
+          <text x="319" y="204" text-anchor="middle">1024-PT SDF FFT</text>
+          <text x="510" y="188" text-anchor="middle">SPI 60 FPS</text>
+          <text x="510" y="206" text-anchor="middle">IPS READOUT</text>
+          <text x="320" y="346" text-anchor="middle">192 kSPS · 96 dB DYNAMIC RANGE · 5.3 ms LATENCY</text>
+        </g>
+      </svg>
+    `,
+  };
   const specimens = specimenSlugs
     .map((slug) => getProjectBySlug(slug))
     .filter(Boolean);
   let activeSpecimenIdx = 0;
+  let activeHeroPinId =
+    (specimens[0] && specimens[0].calloutPins && specimens[0].calloutPins[0]?.id) ||
+    null;
+  let heroBlueprintOpen = false;
+  let specimenDeckMounted = false;
 
-  function renderSpecimenDeck(focusIdx) {
+  function renderSpecimenDeck(focusSelector, motionMode) {
     if (!specimenRoot || specimens.length === 0) return;
     const current = specimens[activeSpecimenIdx] || specimens[0];
-    const spec0 = current.keySpecs && current.keySpecs[0];
+    const pins = current.calloutPins || [];
+    const selectedPin =
+      pins.find((p) => p.id === activeHeroPinId) || pins[0] || null;
+    if (selectedPin) activeHeroPinId = selectedPin.id;
+    const blueprintSvg =
+      SPECIMEN_BLUEPRINTS[current.slug] || SPECIMEN_BLUEPRINTS["autonomous-warehouse-rover"];
+
+    const pinsHtml = pins
+      .map((pin, idx) => {
+        const isPinActive = selectedPin && pin.id === selectedPin.id;
+        return `
+          <button
+            type="button"
+            data-hero-pin="${escapeHtml(pin.id)}"
+            aria-label="${escapeHtml(pin.label)}: ${escapeHtml(pin.spec)}"
+            aria-pressed="${isPinActive ? "true" : "false"}"
+            style="left:${pin.xPercent}%;top:${pin.yPercent}%;"
+            class="hover-pin-scale group absolute z-10 flex size-8 -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border-2 font-mono text-[0.6875rem] font-semibold tabular-nums transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+              isPinActive
+                ? "callout-pin-active border-white bg-copper text-white shadow-md scale-110"
+                : "border-white/95 bg-card/95 text-foreground shadow-sm hover:border-lab hover:text-lab"
+            }"
+          >
+            ${idx + 1}
+          </button>
+        `;
+      })
+      .join("");
 
     specimenRoot.innerHTML = `
-      <div class="min-w-0 overflow-hidden rounded-lg border border-border bg-card shadow-xs">
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-background px-4 py-2.5">
+      <div class="min-w-0 overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-background/80 px-4 py-2.5">
           <div class="inline-flex items-center gap-2 text-xs font-medium">
             <span class="font-mono tabular-nums text-lab">0${activeSpecimenIdx + 1} / 0${specimens.length}</span>
             <span aria-hidden="true" class="text-border">·</span>
             <span>${escapeHtml(current.domain)}</span>
+            <span aria-hidden="true" class="hidden text-border sm:inline">·</span>
+            <span class="hidden font-mono text-[0.6875rem] text-muted-foreground sm:inline">${escapeHtml(current.primaryPlatform)}</span>
           </div>
-          ${statusBadgeHtml(current.status, false)}
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              id="hero-blueprint-toggle"
+              aria-pressed="${heroBlueprintOpen ? "true" : "false"}"
+              class="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-sm border px-2.5 font-mono text-[0.6875rem] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                heroBlueprintOpen
+                  ? "border-lab bg-lab text-white"
+                  : "border-border bg-card text-muted-foreground hover:border-lab/50 hover:text-lab"
+              }"
+            >
+              ${ICONS.circuitBoard("size-3.5")}
+              <span>${heroBlueprintOpen ? "Photo View" : "CAD Blueprint"}</span>
+            </button>
+            ${statusBadgeHtml(current.status, false)}
+          </div>
         </div>
 
-        <div class="relative aspect-16/10 w-full overflow-hidden bg-muted">
+        <div class="group relative aspect-16/10 w-full overflow-hidden bg-muted">
           <img
             src="${escapeHtml(current.coverImage)}"
             alt="${escapeHtml(current.title)}"
             width="1280"
             height="720"
             fetchpriority="high"
-            class="h-full w-full object-cover animate-enter"
+            class="hover-zoom-media h-full w-full object-cover animate-enter"
           />
-          <div class="pointer-events-none absolute inset-x-3 bottom-3 flex flex-wrap items-end justify-between gap-2">
-            <span class="inline-flex min-w-0 items-center truncate rounded-xs border border-border/80 bg-card/95 px-2.5 py-1 font-mono text-[0.6875rem] font-medium text-foreground shadow-2xs backdrop-blur-xs">
-              ${escapeHtml(current.primaryPlatform)}
-            </span>
-            ${
-              spec0
-                ? `<span class="hidden items-center rounded-xs border border-border/80 bg-card/95 px-2.5 py-1 font-mono text-[0.6875rem] tabular-nums text-lab shadow-2xs backdrop-blur-xs sm:inline-flex">${escapeHtml(spec0.label)}: ${escapeHtml(spec0.value)}</span>`
-                : ""
-            }
+
+          <div
+            aria-hidden="true"
+            class="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/70 via-black/25 to-transparent"
+          ></div>
+
+          ${!heroBlueprintOpen ? pinsHtml : ""}
+
+          <div class="hero-blueprint-overlay ${heroBlueprintOpen ? "is-revealed" : ""} absolute inset-0 z-20 flex flex-col justify-between p-4">
+            <div class="flex items-center justify-between font-mono text-[0.6875rem] uppercase tracking-wider text-lab">
+              <span>CAD Schematic Overlay · ${escapeHtml(current.title.split("—")[0].trim())}</span>
+              <span class="text-copper">${escapeHtml(current.semester)}</span>
+            </div>
+            <div class="my-auto h-[84%] w-full">
+              ${blueprintSvg}
+            </div>
           </div>
+
+          ${
+            selectedPin && !heroBlueprintOpen
+              ? `
+            <div aria-live="polite" class="pointer-events-none absolute inset-x-3 bottom-3 z-10 flex flex-wrap items-center justify-between gap-2 rounded-md border border-white/15 bg-primary/90 px-3 py-2 text-primary-foreground backdrop-blur-sm">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <span class="size-1.5 rounded-full bg-copper"></span>
+                  <span class="font-heading text-xs font-semibold">${escapeHtml(selectedPin.label)}</span>
+                  <span class="font-mono text-[0.6875rem] text-white/75">${escapeHtml(selectedPin.spec)}</span>
+                </div>
+                <p class="mt-0.5 truncate text-[0.6875rem] text-white/80">${escapeHtml(selectedPin.detail)}</p>
+              </div>
+              <span class="hidden font-mono text-[0.625rem] uppercase tracking-wider text-white/65 sm:inline">Hover or tap pins</span>
+            </div>
+          `
+              : ""
+          }
         </div>
 
-        <div role="tabpanel" class="flex flex-col gap-3 border-t border-border bg-background p-3.5 sm:p-4">
+        <div role="tabpanel" class="flex flex-col gap-3.5 bg-card p-4 sm:p-5">
           <div class="flex items-start justify-between gap-3">
             <div class="min-w-0">
-              <h2 class="truncate font-heading text-base font-semibold text-foreground">${escapeHtml(current.title)}</h2>
+              <h2 class="truncate font-heading text-lg font-bold text-foreground">${escapeHtml(current.title)}</h2>
               <p class="mt-0.5 line-clamp-1 text-xs text-muted-foreground">${escapeHtml(current.tagline)}</p>
             </div>
             <a
               href="project.html?slug=${encodeURIComponent(current.slug)}"
-              class="inline-flex h-9 shrink-0 items-center gap-1 rounded-sm border border-border bg-card px-3 text-xs font-medium text-foreground transition-colors duration-150 hover:border-lab hover:text-lab focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              class="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md border border-border bg-background px-3 text-xs font-medium text-foreground transition-colors duration-150 hover:border-lab hover:bg-lab hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <span>Inspect</span>
+              <span>Inspect Build</span>
               ${ICONS.arrowUpRight("size-3.5")}
             </a>
           </div>
+
+          <dl class="grid grid-cols-2 gap-3 border-y border-border/80 py-2.5 sm:grid-cols-4">
+            ${(current.keySpecs || [])
+              .slice(0, 4)
+              .map(
+                (spec) => `
+              <div class="min-w-0">
+                <dt class="truncate font-mono text-[0.625rem] uppercase tracking-wider text-muted-foreground">${escapeHtml(spec.label)}</dt>
+                <dd class="mt-0.5 truncate font-mono text-xs font-semibold tabular-nums text-foreground">${escapeHtml(spec.value)}</dd>
+              </div>
+            `
+              )
+              .join("")}
+          </dl>
 
           <div role="tablist" aria-label="Featured bench specimens" class="grid grid-cols-3 gap-1.5">
             ${specimens
@@ -334,14 +547,14 @@
                     tabindex="${isSelected ? "0" : "-1"}"
                     aria-selected="${isSelected ? "true" : "false"}"
                     data-specimen-idx="${idx}"
-                    class="relative flex min-h-11 min-w-0 cursor-pointer flex-col items-start justify-center rounded-sm border px-2.5 py-1.5 text-left transition-colors duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                    class="relative flex min-h-10 min-w-0 cursor-pointer flex-col items-start justify-center rounded-sm border px-2.5 py-1 text-left transition-colors duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                       isSelected
-                        ? "border-lab bg-card text-foreground shadow-2xs"
-                        : "border-border bg-card/55 text-muted-foreground hover:border-input hover:bg-card hover:text-foreground"
+                        ? "border-lab bg-lab-soft/35 text-foreground"
+                        : "border-border/80 bg-background/60 text-muted-foreground hover:border-input hover:text-foreground"
                     }"
                   >
                     ${isSelected ? '<span aria-hidden="true" class="absolute inset-x-0 top-0 h-0.5 rounded-t-sm bg-lab"></span>' : ""}
-                    <span class="font-mono text-[0.6875rem] tabular-nums text-lab">0${idx + 1}</span>
+                    <span class="font-mono text-[0.625rem] tabular-nums text-lab">0${idx + 1}</span>
                     <span class="w-full truncate text-xs font-medium">${escapeHtml(shortTitle)}</span>
                   </button>
                 `;
@@ -352,10 +565,40 @@
       </div>
     `;
 
+    specimenRoot.querySelectorAll("[data-hero-pin]").forEach((btn) => {
+      const activatePin = (shouldFocus) => {
+        const pinId = btn.getAttribute("data-hero-pin");
+        if (pinId && pinId !== activeHeroPinId) {
+          activeHeroPinId = pinId;
+          renderSpecimenDeck(
+            shouldFocus ? `[data-hero-pin="${pinId}"]` : undefined,
+            "pin"
+          );
+        }
+      };
+      btn.addEventListener("mouseenter", () => activatePin(false));
+      btn.addEventListener("click", () => activatePin(true));
+    });
+
+    const bpToggle = document.getElementById("hero-blueprint-toggle");
+    if (bpToggle) {
+      bpToggle.addEventListener("click", () => {
+        heroBlueprintOpen = !heroBlueprintOpen;
+        renderSpecimenDeck("#hero-blueprint-toggle", "blueprint");
+      });
+    }
+
     specimenRoot.querySelectorAll("[data-specimen-idx]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        activeSpecimenIdx = Number(btn.getAttribute("data-specimen-idx"));
-        renderSpecimenDeck();
+        const nextIdx = Number(btn.getAttribute("data-specimen-idx"));
+        if (nextIdx !== activeSpecimenIdx) {
+          activeSpecimenIdx = nextIdx;
+          const nextProj = specimens[nextIdx];
+          activeHeroPinId =
+            (nextProj && nextProj.calloutPins && nextProj.calloutPins[0]?.id) ||
+            null;
+          renderSpecimenDeck(undefined, "specimen");
+        }
       });
       btn.addEventListener("keydown", (e) => {
         const idx = Number(btn.getAttribute("data-specimen-idx"));
@@ -368,20 +611,91 @@
         if (nextIdx !== null) {
           e.preventDefault();
           activeSpecimenIdx = nextIdx;
-          renderSpecimenDeck(nextIdx);
+          const nextProj = specimens[nextIdx];
+          activeHeroPinId =
+            (nextProj && nextProj.calloutPins && nextProj.calloutPins[0]?.id) ||
+            null;
+          renderSpecimenDeck(`[data-specimen-idx="${nextIdx}"]`, "specimen");
         }
       });
     });
 
-    if (typeof focusIdx === "number") {
-      const target = specimenRoot.querySelector(
-        `[data-specimen-idx="${focusIdx}"]`
-      );
+    if (specimenDeckMounted && window.IEDCMotion) {
+      if (motionMode === "pin") {
+        const pinCard = specimenRoot.querySelector('[aria-live="polite"]');
+        if (pinCard) window.IEDCMotion.animateSwap(pinCard, { y: 6, duration: 0.24 });
+      } else if (motionMode === "blueprint") {
+        const bpLayer = specimenRoot.querySelector(".hero-blueprint-overlay");
+        if (bpLayer && heroBlueprintOpen) {
+          window.IEDCMotion.animateSwap(bpLayer, { y: 8, scale: 0.985, duration: 0.34 });
+        } else {
+          const mediaStage = specimenRoot.querySelector(".aspect-16\\/10");
+          if (mediaStage) window.IEDCMotion.animateSwap(mediaStage, { y: 4, duration: 0.28 });
+        }
+      } else {
+        const mediaStage = specimenRoot.querySelector(".aspect-16\\/10");
+        const detailsPanel = specimenRoot.querySelector('[role="tabpanel"]');
+        if (mediaStage) window.IEDCMotion.animateSwap(mediaStage, { y: 10, scale: 0.99, duration: 0.36 });
+        if (detailsPanel) window.IEDCMotion.animateSwap(detailsPanel, { y: 8, duration: 0.3 });
+      }
+      window.IEDCMotion.bindTactile(specimenRoot);
+    }
+    specimenDeckMounted = true;
+
+    if (focusSelector) {
+      const target = specimenRoot.querySelector(focusSelector);
       if (target) target.focus();
     }
   }
 
   renderSpecimenDeck();
+
+  // Live Build of the Month Spotlight (#build-of-the-month)
+  const botmRoot = document.getElementById("build-of-the-month");
+  const featuredBuild = getProjectBySlug("mppt-solar-micro-inverter") || HARDWARE_PROJECTS[0];
+  if (botmRoot && featuredBuild) {
+    botmRoot.innerHTML = `
+      <div class="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
+        <div class="grid items-stretch lg:grid-cols-12">
+          <div class="relative min-h-60 overflow-hidden bg-muted lg:col-span-5">
+            <img
+              src="${escapeHtml(featuredBuild.coverImage)}"
+              alt="${escapeHtml(featuredBuild.title)}"
+              width="1280"
+              height="720"
+              class="hover-zoom-media h-full w-full object-cover"
+            />
+            <span class="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-xs border border-border/80 bg-card/95 px-2.5 py-1 font-mono text-[0.6875rem] font-medium text-lab shadow-2xs backdrop-blur-xs">
+              <span class="size-1.5 rounded-full bg-lab"></span>
+              Build of the Month
+            </span>
+          </div>
+          <div class="flex flex-col justify-between gap-4 p-5 sm:p-6 lg:col-span-7">
+            <div>
+              <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-xs text-muted-foreground">
+                <span>${escapeHtml(featuredBuild.domain)} · ${escapeHtml(featuredBuild.semester)}</span>
+                ${statusBadgeHtml(featuredBuild.status, false)}
+              </div>
+              <h3 class="mt-2 font-heading text-xl font-bold text-foreground sm:text-2xl">${escapeHtml(featuredBuild.title)}</h3>
+              <p class="mt-1.5 text-sm leading-relaxed text-muted-foreground">${escapeHtml(featuredBuild.architectureSummary)}</p>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-3 border-t border-border/80 pt-4">
+              <div class="flex flex-wrap items-center gap-1.5">
+                ${["STM32G474", "GaN FET 400W", "Modbus RTU", "96.4% Efficiency"].map((tag) => `<span class="rounded-xs border border-border bg-background px-2 py-0.5 font-mono text-[0.6875rem] text-foreground">${tag}</span>`).join("")}
+              </div>
+              <div class="flex items-center gap-3">
+                <span class="text-xs text-muted-foreground">${escapeHtml(featuredBuild.team.map((m) => m.name).join(" · "))}</span>
+                <a href="project.html?slug=${encodeURIComponent(featuredBuild.slug)}" class="inline-flex h-8 items-center gap-1 rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors hover:bg-lab">
+                  <span>Inspect Dossier</span>
+                  ${ICONS.arrowUpRight("size-3.5")}
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
 
   // Selected Spreads (#selected)
   const spreadsRoot = document.getElementById("selected-spreads");
@@ -393,7 +707,7 @@
     }
   });
 
-  function renderSelectedSpreads(focusTargetSelector) {
+  function renderSelectedSpreads(focusTargetSelector, swappedSlug) {
     if (!spreadsRoot) return;
     spreadsRoot.innerHTML = selectedProjects
       .map((project, index) => {
@@ -548,7 +862,8 @@
         const role = btn.getAttribute("data-pin-role") || "stage";
         activePinsBySlug[slug] = pinId;
         renderSelectedSpreads(
-          `[data-spread-slug="${slug}"][data-pin-id="${pinId}"][data-pin-role="${role}"]`
+          `[data-spread-slug="${slug}"][data-pin-id="${pinId}"][data-pin-role="${role}"]`,
+          slug
         );
       });
       btn.addEventListener("keydown", (e) => {
@@ -564,10 +879,20 @@
         const nextPin = pins[(Math.max(0, curIdx) + delta + pins.length) % pins.length];
         activePinsBySlug[slug] = nextPin.id;
         renderSelectedSpreads(
-          `[data-spread-slug="${slug}"][data-pin-id="${nextPin.id}"][data-pin-role="${role}"]`
+          `[data-spread-slug="${slug}"][data-pin-id="${nextPin.id}"][data-pin-role="${role}"]`,
+          slug
         );
       });
     });
+
+    if (swappedSlug && window.IEDCMotion) {
+      const targetBtn = spreadsRoot.querySelector(
+        `[data-spread-slug="${swappedSlug}"]`
+      );
+      const frame = targetBtn ? targetBtn.closest(".js-spread-frame") : null;
+      const inspector = frame ? frame.querySelector('[aria-live="polite"]') : null;
+      if (inspector) window.IEDCMotion.animateSwap(inspector, { y: 6, duration: 0.24 });
+    }
 
     if (focusTargetSelector) {
       const target = spreadsRoot.querySelector(focusTargetSelector);
@@ -687,6 +1012,27 @@
       });
     }
 
+    document.querySelectorAll("[data-hero-domain]").forEach((btn) => {
+      if (btn.dataset.boundHeroDomain === "1") return;
+      btn.dataset.boundHeroDomain = "1";
+      btn.addEventListener("click", () => {
+        const domain = btn.getAttribute("data-hero-domain") || "All";
+        state.domain = DOMAIN_TABS.includes(domain) ? domain : "All";
+        syncUrl();
+        renderGallery();
+        const worksEl = document.getElementById("works");
+        if (worksEl) {
+          const reduced =
+            typeof window.matchMedia === "function" &&
+            window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+          worksEl.scrollIntoView({
+            behavior: reduced ? "auto" : "smooth",
+            block: "start",
+          });
+        }
+      });
+    });
+
     const filtered = filterProjects(state, allProjects);
     const hasFilters =
       state.domain !== "All" ||
@@ -791,7 +1137,19 @@
         })
         .join("");
       bindSaveButtons(gridEl);
+      if (renderGallery._mounted && window.IEDCMotion) {
+        window.IEDCMotion.animateSwap(gridEl, {
+          staggerChildren: true,
+          childSelector: "article",
+          y: 12,
+          duration: 0.34,
+          stagger: 0.035,
+        });
+        window.IEDCMotion.bindTactile(gridEl);
+        window.IEDCMotion.refreshScroll();
+      }
     }
+    renderGallery._mounted = true;
   }
 
   function resetAll() {

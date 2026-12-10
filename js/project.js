@@ -484,6 +484,7 @@
       applyZoom(false);
       setGalleryIndex(activeImageIdx);
       lightbox.showModal();
+      if (window.IEDCMotion) window.IEDCMotion.animateDialogOpen(lightbox);
     });
     if (lightboxClose) lightboxClose.addEventListener("click", () => lightbox.close());
     if (lightboxZoomBtn)
@@ -581,6 +582,17 @@
         }
       });
     });
+    if (renderBomRows._mounted && window.IEDCMotion) {
+      window.IEDCMotion.animateSwap(bomTbody, {
+        staggerChildren: true,
+        childSelector: "tr",
+        y: 6,
+        duration: 0.24,
+        stagger: 0.02,
+      });
+      window.IEDCMotion.refreshScroll();
+    }
+    renderBomRows._mounted = true;
   }
 
   root.querySelectorAll("[data-bom-cat]").forEach((btn) => {

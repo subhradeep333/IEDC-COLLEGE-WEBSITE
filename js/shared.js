@@ -169,6 +169,18 @@
         '<path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
         c
       ),
+    cog: (c) =>
+      svgIcon(
+        '<path d="M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16Z"/><path d="M12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z"/><path d="M12 2v2m0 18v-2m4.93-15.07-1.41 1.41M8.48 15.52l-1.41 1.41M20 12h2M2 12h2m13.07 4.93 1.41 1.41M6.34 6.34l1.41 1.41"/>',
+        c
+      ),
+    sigma: (c) =>
+      svgIcon('<path d="M18 7V4H6l6 8-6 8h12v-3"/>', c),
+    activity: (c) =>
+      svgIcon(
+        '<path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/>',
+        c
+      ),
   };
 
   function statusBadgeHtml(status, overlay) {
@@ -660,6 +672,9 @@
       if (typeof dialog.showModal === "function") {
         dialog.showModal();
       }
+      if (window.IEDCMotion) {
+        window.IEDCMotion.animateDialogOpen(dialog);
+      }
       input.focus();
     };
 
@@ -750,11 +765,7 @@
       ? `
         <a
           href="profile.html"
-          class="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-            isProfile
-              ? "border-lab/40 bg-lab-soft text-lab"
-              : "border-border bg-card text-foreground hover:border-lab/40 hover:text-lab"
-          }"
+          class="nav-text-btn ${isProfile ? "is-active" : "nav-text-btn-strong"}"
         >
           <span aria-hidden="true" class="inline-flex size-4.5 items-center justify-center rounded-full bg-lab font-mono text-[10px] font-semibold text-white">
             ${escapeHtml((user.name[0] || "M").toUpperCase())}
@@ -762,13 +773,13 @@
           <span class="max-w-22 truncate">${escapeHtml(user.name.split(" ")[0])}</span>
           ${
             savedSlugs.length > 0
-              ? `<span class="rounded bg-secondary px-1 font-mono text-[10px] tabular-nums text-muted-foreground">${savedSlugs.length}</span>`
+              ? `<span class="font-mono text-[10px] tabular-nums text-lab">(${savedSlugs.length})</span>`
               : ""
           }
         </a>
       `
       : `
-        <a href="login.html" class="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium whitespace-nowrap text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
+        <a href="login.html" class="nav-text-btn ${currentPath.endsWith("login.html") || currentPath.endsWith("signin.html") ? "is-active" : ""}">
           ${ICONS.user("size-3.5 shrink-0")}
           <span>Sign In</span>
         </a>
@@ -805,7 +816,7 @@
 
     header.innerHTML = `
       <div class="site-header-inner">
-        <a href="index.html" class="group flex min-w-0 shrink-0 items-center gap-3 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4">
+        <a href="index.html" class="group flex min-w-0 shrink-0 items-center gap-3 justify-self-start rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4">
           <span aria-hidden="true" class="inline-flex size-8.5 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground transition-[transform,background-color] duration-150 ease-[var(--ease-out-expo)] group-hover:scale-[1.04] group-hover:bg-lab group-active:scale-95">
             ${ICONS.cpu("size-4")}
           </span>
@@ -820,21 +831,21 @@
         </nav>
 
         <div class="nav-actions-desktop">
-          <button type="button" id="cmd-trigger-desktop" aria-label="Open quick build and part finder" class="inline-flex h-8 cursor-pointer items-center gap-2 rounded-md border border-border bg-card px-2.5 text-xs font-normal text-muted-foreground shadow-2xs transition-colors hover:border-input hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <button type="button" id="cmd-trigger-desktop" aria-label="Open quick build and part finder" class="nav-text-btn">
             ${ICONS.search("size-3.5 shrink-0")}
             <span class="nav-cmd-label">Quick find…</span>
-            <kbd class="rounded-xs border border-border bg-background px-1.5 py-0.5 font-mono text-[0.6875rem] text-muted-foreground">${shortcutHint}</kbd>
+            <kbd class="font-mono text-[0.6875rem] opacity-75">${shortcutHint}</kbd>
           </button>
           <span class="nav-divider" aria-hidden="true"></span>
           ${authDesktopHtml}
-          <a href="lab.html#submit" class="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-medium whitespace-nowrap text-primary-foreground shadow-2xs transition-colors hover:bg-lab focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <a href="lab.html#submit" class="nav-text-btn nav-text-btn-strong">
             <span>Submit a Build</span>
             ${ICONS.arrowUpRight("size-3.5 shrink-0")}
           </a>
         </div>
 
         <div class="nav-actions-mobile">
-          <button type="button" id="cmd-trigger-mobile" aria-label="Search builds and parts" class="inline-flex size-10 cursor-pointer items-center justify-center rounded-md border border-border bg-card text-foreground shadow-2xs transition-colors hover:bg-muted">
+          <button type="button" id="cmd-trigger-mobile" aria-label="Search builds and parts" class="inline-flex size-10 cursor-pointer items-center justify-center rounded-md bg-transparent text-foreground transition-colors hover:bg-lab-soft/75 hover:text-lab focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
             ${ICONS.search("size-4")}
           </button>
           <button
@@ -1095,38 +1106,155 @@
     if (!el) return;
 
     const cells = [
-      [2, 1],
-      [5, 3],
-      [9, 2],
-      [14, 1],
-      [18, 4],
-      [22, 2],
-      [27, 3],
-      [31, 1],
-      [11, 5],
-      [24, 5],
+      [2, 2],
+      [6, 4],
+      [11, 2],
+      [16, 1],
+      [21, 5],
+      [27, 2],
+      [33, 3],
+      [39, 2],
+      [13, 6],
+      [29, 6],
     ];
 
     const rects = cells
       .map(
         ([col, row], idx) =>
-          `<rect class="grid-pulse-cell" width="31" height="31" x="${col * 32 + 0.5}" y="${row * 32 + 0.5}" style="animation-delay:${idx * 0.45}s"></rect>`
+          `<rect class="grid-pulse-cell" width="31" height="31" x="${col * 32 + 0.5}" y="${row * 32 + 0.5}" style="animation-delay:${idx * 0.5}s"></rect>`
+      )
+      .join("");
+
+    const gearTeeth = Array.from({ length: 12 }, (_, idx) => {
+      const deg = idx * 30;
+      return `<rect x="-3.5" y="-56" width="7" height="11" rx="1.5" transform="rotate(${deg})"></rect>`;
+    }).join("");
+
+    const icPins = [-18, -9, 0, 9, 18]
+      .map(
+        (offset) => `
+          <line x1="-26" y1="${offset}" x2="-34" y2="${offset}"></line>
+          <line x1="26" y1="${offset}" x2="34" y2="${offset}"></line>
+          <line x1="${offset}" y1="-26" x2="${offset}" y2="-34"></line>
+          <line x1="${offset}" y1="26" x2="${offset}" y2="34"></line>
+        `
       )
       .join("");
 
     el.innerHTML = `
-      <svg aria-hidden="true" class="bench-grid-mask pointer-events-none absolute inset-0 size-full text-border">
+      <svg aria-hidden="true" class="bench-grid-mask hero-blueprint-parallax pointer-events-none absolute inset-0 size-full text-border">
         <defs>
           <pattern id="bench-grid-${escapeHtml(containerId)}" width="32" height="32" patternUnits="userSpaceOnUse">
-            <path d="M 32 0 L 0 0 0 32" fill="none" stroke="currentColor" stroke-width="1" stroke-opacity="0.65"></path>
+            <path d="M 32 0 L 0 0 0 32" fill="none" stroke="currentColor" stroke-width="1" stroke-opacity="0.52"></path>
+          </pattern>
+          <pattern id="bench-major-${escapeHtml(containerId)}" width="128" height="128" patternUnits="userSpaceOnUse">
+            <path d="M 128 0 L 0 0 0 128" fill="none" stroke="currentColor" stroke-width="1.15" stroke-opacity="0.78"></path>
           </pattern>
         </defs>
         <rect width="100%" height="100%" fill="url(#bench-grid-${escapeHtml(containerId)})"></rect>
+        <rect width="100%" height="100%" fill="url(#bench-major-${escapeHtml(containerId)})"></rect>
         <g>${rects}</g>
+
+        <svg viewBox="0 0 1440 860" preserveAspectRatio="xMidYMid slice" width="100%" height="100%">
+          <!-- Edge-emerging copper PCB traces & connection via pads -->
+          <g stroke="var(--copper)" stroke-opacity="0.22" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <path class="bp-draw-trace" pathLength="100" d="M 0 132 H 96 L 128 164 H 246 L 270 140 H 386"></path>
+            <path class="bp-draw-trace bp-draw-trace-alt" pathLength="100" d="M 0 148 H 84 L 116 180 H 214"></path>
+            <path class="bp-draw-trace" pathLength="100" d="M 1440 620 H 1296 L 1264 652 H 1120"></path>
+            <path class="bp-draw-trace bp-draw-trace-alt" pathLength="100" d="M 56 760 H 224 L 256 728 H 424"></path>
+            <circle class="bp-pulse-node" cx="386" cy="140" r="3.5" fill="var(--background)"></circle>
+            <circle class="bp-pulse-node" style="animation-delay:0.9s" cx="214" cy="180" r="3.5" fill="var(--background)"></circle>
+            <circle class="bp-pulse-node" style="animation-delay:1.6s" cx="424" cy="728" r="3.5" fill="var(--background)"></circle>
+            <circle class="bp-pulse-node" style="animation-delay:2.1s" cx="1120" cy="652" r="3.5" fill="var(--background)"></circle>
+          </g>
+
+          <!-- Lab green bus lines & pulsing nodes -->
+          <g stroke="var(--lab)" stroke-opacity="0.2" stroke-width="1.4" fill="none">
+            <path class="trace-pulse-line" stroke-dasharray="10 10" d="M 510 104 H 672 L 704 136 H 896"></path>
+            <circle class="bp-pulse-node bp-pulse-lab" cx="510" cy="104" r="3" fill="var(--background)"></circle>
+            <circle class="bp-pulse-node bp-pulse-lab" style="animation-delay:1.3s" cx="896" cy="136" r="3" fill="var(--background)"></circle>
+          </g>
+
+          <!-- QFP Microcontroller Footprint -->
+          <g transform="translate(88 674)" stroke="var(--foreground)" stroke-opacity="0.14" stroke-width="1.2" fill="none">
+            <rect x="-26" y="-26" width="52" height="52" rx="4"></rect>
+            <rect x="-14" y="-14" width="28" height="28" rx="2" stroke="var(--lab)" stroke-opacity="0.25"></rect>
+            <circle cx="-18" cy="-18" r="2" fill="var(--copper)" fill-opacity="0.35" stroke="none"></circle>
+            ${icPins}
+          </g>
+
+          <!-- Mechanical Spur Gear Outline -->
+          <g transform="translate(1348 156)">
+            <circle cx="0" cy="0" r="66" fill="none" stroke="var(--foreground)" stroke-opacity="0.09" stroke-dasharray="4 4"></circle>
+            <line x1="-80" y1="0" x2="80" y2="0" stroke="var(--foreground)" stroke-opacity="0.09" stroke-dasharray="6 4"></line>
+            <line x1="0" y1="-80" x2="0" y2="80" stroke="var(--foreground)" stroke-opacity="0.09" stroke-dasharray="6 4"></line>
+            <g class="hero-cad-gear" stroke="var(--lab)" stroke-opacity="0.24" stroke-width="1.35" fill="none">
+              ${gearTeeth}
+              <circle cx="0" cy="0" r="44" fill="var(--background)" fill-opacity="0.35"></circle>
+              <circle cx="0" cy="0" r="26" stroke-dasharray="3 3" stroke-opacity="0.18"></circle>
+              <circle cx="0" cy="0" r="10" stroke="var(--copper)" stroke-opacity="0.32"></circle>
+            </g>
+          </g>
+
+          <!-- Oscilloscope / Step-Response Waveform -->
+          <g transform="translate(1062 688)" stroke-linecap="round">
+            <line x1="0" y1="78" x2="300" y2="78" stroke="var(--foreground)" stroke-opacity="0.14" stroke-width="1"></line>
+            <line x1="0" y1="10" x2="0" y2="98" stroke="var(--foreground)" stroke-opacity="0.14" stroke-width="1"></line>
+            <path
+              class="trace-pulse-line"
+              d="M 0 78 C 24 78 34 14 64 20 C 90 26 102 54 132 45 C 160 36 176 41 212 39 L 300 39"
+              fill="none"
+              stroke="var(--lab)"
+              stroke-opacity="0.32"
+              stroke-width="1.6"
+              stroke-dasharray="12 6"
+            ></path>
+          </g>
+        </svg>
       </svg>
     `;
 
     observeOffscreenElement(el);
+
+    if (
+      containerId === "hero-grid-backdrop" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(pointer: fine)").matches &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches &&
+      el.dataset.boundParallax !== "1"
+    ) {
+      el.dataset.boundParallax = "1";
+      const heroSection = el.closest("section");
+      let rafPending = 0;
+      let targetX = 0;
+      let targetY = 0;
+
+      if (heroSection) {
+        heroSection.addEventListener(
+          "pointermove",
+          (e) => {
+            const rect = heroSection.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+            targetX = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+            targetY = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+            if (!rafPending) {
+              rafPending = window.requestAnimationFrame(() => {
+                rafPending = 0;
+                el.style.setProperty("--bp-x", targetX.toFixed(3));
+                el.style.setProperty("--bp-y", targetY.toFixed(3));
+              });
+            }
+          },
+          { passive: true }
+        );
+        heroSection.addEventListener("pointerleave", () => {
+          targetX = 0;
+          targetY = 0;
+          el.style.setProperty("--bp-x", "0");
+          el.style.setProperty("--bp-y", "0");
+        });
+      }
+    }
   }
 
   function observeOffscreenElement(el) {
@@ -1186,11 +1314,14 @@
     if (!el) return;
     const { PIPELINE_STAGES, STAGE_GATES } = window.IEDC;
     let activeIndex = 0;
+    let prevFraction = 1 / PIPELINE_STAGES.length;
+    let hasMounted = false;
 
     function draw(focusIdx) {
       const activeStage = PIPELINE_STAGES[activeIndex] || PIPELINE_STAGES[0];
       const gate = STAGE_GATES[activeStage.step];
       const fraction = (activeIndex + 1) / PIPELINE_STAGES.length;
+      const startFraction = hasMounted ? prevFraction : fraction;
 
       el.innerHTML = `
         <div class="flex flex-col gap-5 rounded-lg border border-border bg-card p-5 shadow-2xs sm:p-6">
@@ -1204,10 +1335,10 @@
 
           <div class="relative">
             <div aria-hidden="true" class="pointer-events-none absolute top-7 right-12 left-12 hidden h-0.5 overflow-hidden bg-border md:block">
-              <div class="h-full w-full origin-left bg-lab transition-transform duration-250 ease-[var(--ease-out-expo)]" style="transform: scaleX(${fraction})"></div>
+              <div data-pipeline-bar class="h-full w-full origin-left bg-lab" style="transform: scaleX(${startFraction})"></div>
             </div>
 
-            <div role="tablist" aria-label="Bench-to-Portfolio workflow stages" class="relative grid gap-3.5 md:grid-cols-4">
+            <div role="tablist" aria-label="Build lifecycle stages" class="relative grid gap-3 sm:grid-cols-2 md:grid-cols-5">
               ${PIPELINE_STAGES.map((stage, idx) => {
                 const isSelected = idx === activeIndex;
                 const isCompleted = idx <= activeIndex;
@@ -1287,6 +1418,16 @@
           }
         });
       });
+
+      if (hasMounted && window.IEDCMotion) {
+        const barEl = el.querySelector("[data-pipeline-bar]");
+        if (barEl) window.IEDCMotion.animatePipelineProgress(barEl, fraction);
+        const panelEl = el.querySelector('[role="tabpanel"]');
+        if (panelEl) window.IEDCMotion.animateSwap(panelEl, { y: 6, duration: 0.28 });
+        window.IEDCMotion.bindTactile(el);
+      }
+      prevFraction = fraction;
+      hasMounted = true;
 
       if (typeof focusIdx === "number") {
         const target = el.querySelector(`[data-stage-idx="${focusIdx}"]`);
