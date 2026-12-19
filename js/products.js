@@ -16,6 +16,65 @@
   renderFooter();
   renderBenchGrid("prod-grid-backdrop");
 
+  (function startSlowHeroTyping() {
+    const el = document.getElementById("products-hero-heading");
+    if (!el) return;
+    const prefixText = "Student hardware ";
+    const accentText = "live for buyers.";
+    const fullText = prefixText + accentText;
+    const reduced =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) return;
+
+    el.classList.add("typing-host");
+    el.innerHTML =
+      `<span class="sr-only">${escapeHtml(fullText)}</span>` +
+      `<span class="typing-ghost" aria-hidden="true">${escapeHtml(prefixText)}<span class="text-lab">${escapeHtml(accentText)}</span></span>` +
+      `<span class="typing-overlay" aria-hidden="true"><span class="prod-typed-prefix"></span><span class="prod-typed-accent text-lab"></span><span class="typing-caret is-blinking"></span></span>`;
+
+    const prefixNode = el.querySelector(".prod-typed-prefix");
+    const accentNode = el.querySelector(".prod-typed-accent");
+    const caretEl = el.querySelector(".typing-caret");
+    if (!prefixNode || !accentNode || !caretEl) return;
+
+    let idx = 0;
+    let timerId = 0;
+
+    function tick() {
+      idx += 1;
+      const shown = fullText.slice(0, idx);
+      if (idx <= prefixText.length) {
+        prefixNode.textContent = shown;
+        accentNode.textContent = "";
+      } else {
+        prefixNode.textContent = prefixText;
+        accentNode.textContent = shown.slice(prefixText.length);
+      }
+
+      if (idx < fullText.length) {
+        const ch = fullText[idx - 1];
+        const delay = ch === " " ? 135 : ch === "." ? 280 : 95;
+        timerId = window.setTimeout(tick, delay);
+      } else {
+        caretEl.classList.add("is-blinking");
+        timerId = window.setTimeout(() => {
+          el.classList.remove("typing-host");
+          el.innerHTML = `${escapeHtml(prefixText)}<span class="text-lab">${escapeHtml(accentText)}</span>`;
+        }, 1200);
+      }
+    }
+
+    timerId = window.setTimeout(tick, 260);
+    window.addEventListener(
+      "beforeunload",
+      () => {
+        if (timerId) window.clearTimeout(timerId);
+      },
+      { once: true }
+    );
+  })();
+
   const elProdCount = document.getElementById("prod-count");
   const elStockCount = document.getElementById("prod-stock-count");
   const elOrdersCount = document.getElementById("prod-orders-count");
