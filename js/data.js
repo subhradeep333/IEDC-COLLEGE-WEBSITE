@@ -123,7 +123,8 @@
       { href: "index.html#selected", label: "Selected Work", key: "selected" },
       { href: "index.html#works", label: "All Builds", key: "works" },
       { href: "products.html", label: "Products", key: "products" },
-      { href: "index.html#capabilities", label: "Capabilities", key: "capabilities" },
+      // TEMPORARILY COMMENTED OUT: Capabilities nav link hidden for now
+      // { href: "index.html#capabilities", label: "Capabilities", key: "capabilities" },
       { href: "lab.html", label: "Lab & Submit", key: "lab" },
       { href: "developers.html", label: "Developers", key: "developers" },
     ],
