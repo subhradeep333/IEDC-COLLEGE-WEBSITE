@@ -159,7 +159,7 @@
             </div>
             <div class="rounded-xl border border-border bg-background p-4">
               <dt class="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">Portal Intake Toggles</dt>
-              <dd class="mt-1 font-mono text-xs text-foreground">Submissions: <strong class="${settings.submissionsOpen !== false ? "text-lab" : "text-copper"}">${settings.submissionsOpen !== false ? "OPEN" : "PAUSED"}</strong> · Bookings: <strong class="${settings.bookingsOpen !== false ? "text-lab" : "text-copper"}">${settings.bookingsOpen !== false ? "OPEN" : "PAUSED"}</strong></dd>
+              <dd class="mt-1 font-mono text-xs text-foreground">Submissions: <strong class="${settings.submissionsOpen !== false ? "text-lab" : "text-copper"}">${settings.submissionsOpen !== false ? "OPEN" : "PAUSED"}</strong></dd>
               <p class="mt-1 font-mono text-[11px] text-muted-foreground">Featured slug: ${escapeHtml(settings.featuredSlug || "default")}</p>
             </div>
             <div class="rounded-xl border border-border bg-background p-4">
@@ -551,38 +551,7 @@
   function renderOpsTab() {
     return `
       <div class="grid gap-6 lg:grid-cols-12">
-        <section class="rounded-2xl border border-border bg-card p-6 lg:col-span-6 space-y-4">
-          <h2 class="border-b border-border pb-3 font-heading text-lg font-semibold">All Lab Bench Reservations (${state.bookings.length})</h2>
-          ${
-            state.bookings.length === 0
-              ? `<p class="text-sm text-muted-foreground">No active bench reservations found.</p>`
-              : `<div class="space-y-3">
-                ${state.bookings
-                  .map(
-                    (bk) => `
-                  <div class="rounded-xl border border-border bg-background p-3.5 space-y-2">
-                    <div class="flex items-start justify-between gap-2">
-                      <div class="min-w-0">
-                        <p class="font-heading text-sm font-semibold text-foreground">${escapeHtml(bk.toolName)}</p>
-                        <p class="font-mono text-[11px] text-muted-foreground">${escapeHtml(bk.memberName || bk.memberId)} · ${escapeHtml(bk.date)} · ${escapeHtml(bk.slot)}</p>
-                        <p class="mt-1 text-xs text-muted-foreground">${escapeHtml(bk.projectNote || "")}</p>
-                      </div>
-                      <button type="button" data-admin-del-bk="${escapeHtml(bk.id)}" class="inline-flex h-7 shrink-0 cursor-pointer items-center rounded-sm border border-border px-2 text-xs text-muted-foreground hover:text-destructive">Cancel</button>
-                    </div>
-                    <div class="flex items-center gap-2">
-                      <select data-admin-bk-status="${escapeHtml(bk.id)}" class="h-8 rounded-sm border border-input bg-card px-2 font-mono text-[11px]">
-                        ${["Confirmed", "Waitlisted", "Completed", "Cancelled"].map((s) => `<option value="${s}" ${bk.status === s ? "selected" : ""}>${s}</option>`).join("")}
-                      </select>
-                    </div>
-                  </div>
-                `
-                  )
-                  .join("")}
-              </div>`
-          }
-        </section>
-
-        <section class="rounded-2xl border border-border bg-card p-6 lg:col-span-6 space-y-4">
+        <section class="rounded-2xl border border-border bg-card p-6 lg:col-span-12 space-y-4">
           <h2 class="border-b border-border pb-3 font-heading text-lg font-semibold">Commercial Product Orders (${state.orders.length})</h2>
           ${
             state.orders.length === 0
@@ -657,14 +626,10 @@
               <input id="set-banner-msg" type="text" maxlength="280" value="${escapeHtml(settings.banner.message || "")}" placeholder="e.g. Hardware Expo S6 submissions close Friday 18:00 — verify your student ID first." class="h-10 w-full rounded-md border border-input bg-background px-3 text-sm outline-none" />
             </div>
 
-            <div class="grid gap-3 sm:grid-cols-2">
+            <div>
               <label class="flex cursor-pointer items-center gap-2.5 rounded-lg border border-border bg-background p-3 text-xs font-medium">
                 <input id="set-sub-open" type="checkbox" ${settings.submissionsOpen !== false ? "checked" : ""} class="size-4 accent-lab" />
                 <span>Allow Project Submissions</span>
-              </label>
-              <label class="flex cursor-pointer items-center gap-2.5 rounded-lg border border-border bg-background p-3 text-xs font-medium">
-                <input id="set-book-open" type="checkbox" ${settings.bookingsOpen !== false ? "checked" : ""} class="size-4 accent-lab" />
-                <span>Allow Lab Bench Bookings</span>
               </label>
             </div>
 
@@ -756,7 +721,7 @@
       { id: "reviews", label: `Student ID Reviews (${state.pendingStudents.length})` },
       { id: "users", label: `Users & Faculty (${state.users.length})` },
       { id: "projects", label: `Projects & Products (${allProjects.length})` },
-      { id: "ops", label: `Bookings & Orders (${state.bookings.length + state.orders.length})` },
+      { id: "ops", label: `Orders (${state.orders.length})` },
       { id: "settings", label: "Site Controls" },
     ];
 
@@ -1188,7 +1153,6 @@
             message: document.getElementById("set-banner-msg")?.value || "",
           },
           submissionsOpen: Boolean(document.getElementById("set-sub-open")?.checked),
-          bookingsOpen: Boolean(document.getElementById("set-book-open")?.checked),
         });
         state.actionMsg = res.ok ? "Live website settings saved." : "";
         state.errorMsg = res.ok ? "" : res.error;

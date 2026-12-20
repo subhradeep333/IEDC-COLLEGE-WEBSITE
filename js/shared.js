@@ -562,19 +562,10 @@
       href: "developers.html",
       kind: "route",
     },
-    /* TEMPORARILY COMMENTED OUT: #book section disabled for now
-    {
-      id: "dest-book",
-      label: "Book Bench Equipment",
-      description: "Reserve oscilloscopes, reflow stations, or 3D printers",
-      href: "lab.html#book",
-      kind: "route",
-    },
-    */
     {
       id: "dest-profile",
       label: "Lab Member Profile & Workbench",
-      description: "Manage saved prototypes, submissions, and bookings",
+      description: "Manage saved prototypes and submissions",
       href: "profile.html",
       kind: "route",
     },
@@ -1419,8 +1410,6 @@
       { label: "Commercial Products", href: "products.html" },
       { label: "Lab Capabilities", href: "index.html#capabilities" },
       { label: "Website Developers", href: "developers.html" },
-      // TEMPORARILY COMMENTED OUT: #book section disabled for now
-      // { label: "Reserve Bench Slot", href: "lab.html#book" },
       { label: "Submit a Build", href: "lab.html#submit" },
       {
         label: user ? "Member Workbench" : "Sign In / Workbench",
@@ -2966,7 +2955,6 @@
     renderLabCapabilities,
     renderLabPipeline,
     startSlowHeadingTyping,
-    initBenchBookingForm,
     initBuildSubmissionForm,
     mountProjectImagesWidget,
     mountTeamTaggerWidget,

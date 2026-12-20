@@ -10,7 +10,6 @@
     renderBenchGrid,
     renderLabPipeline,
     startSlowHeadingTyping,
-    initBenchBookingForm,
     mountProjectImagesWidget,
     mountTeamTaggerWidget,
     getProjectBySlug,
@@ -150,28 +149,8 @@
     }
   }
 
-  function selectStationAndBook(groupTitle, toolName) {
-    initBenchBookingForm("lab-booking-form-mount", {
-      initialGroup: groupTitle,
-      onSuccess() {
-        renderBookingAuthBanner();
-        syncHeroMetrics();
-        renderActiveBookings();
-        syncSlotMatrix();
-      },
-    });
-    if (toolName) {
-      const toolSel = document.getElementById("lab-booking-form-mount-tool");
-      if (toolSel) toolSel.value = toolName;
-    }
-    bindBookingSlotSync();
-    syncSlotMatrix();
-
-    scrollToElement(document.getElementById("book"));
-    const mountEl = document.getElementById("lab-booking-form-mount");
-    if (mountEl && window.IEDCMotion) {
-      window.IEDCMotion.animateSwap(mountEl, { y: 8, duration: 0.3 });
-    }
+  function selectStationAndBook() {
+    scrollToElement(document.getElementById("submit"));
   }
 
   function openStationModal(bay) {
@@ -2095,20 +2074,6 @@
   renderInventorySection();
   renderComponentRequests();
   renderSafetySection();
-  renderBookingAuthBanner();
-  initBenchBookingForm("lab-booking-form-mount", {
-    initialGroup: requestedTool,
-    initialNote: initialBookingNote,
-    onSuccess() {
-      renderBookingAuthBanner();
-      syncHeroMetrics();
-      renderActiveBookings();
-      syncSlotMatrix();
-    },
-  });
-  bindBookingSlotSync();
-  syncSlotMatrix();
-  renderActiveBookings();
   renderToolkitTabs();
 
   if (window.IEDCAuth) {
@@ -2116,9 +2081,6 @@
       renderHeader("lab");
       syncHeroMetrics();
       renderBayConsole();
-      renderBookingAuthBanner();
-      renderActiveBookings();
-      syncSlotMatrix();
       renderComponentRequests();
       renderInventorySection();
       renderSafetySection();

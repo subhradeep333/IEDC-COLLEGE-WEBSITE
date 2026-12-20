@@ -6,7 +6,6 @@
     ICONS,
     renderHeader,
     renderFooter,
-    initBenchBookingForm,
     initBuildSubmissionForm,
   } = window.IEDC;
   const auth = window.IEDCAuth;
@@ -23,7 +22,6 @@
     saved: "saved",
     submissions: "submissions",
     prototypes: "submissions",
-    bookings: "bookings",
     settings: "settings",
     profile: "settings",
   };
@@ -182,7 +180,7 @@
             Student &amp; Faculty Workbench
           </h1>
           <p class="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-            Track prototype dossiers from draft to archive, manage 2-hour oscilloscope and reflow bench reservations, inspect borrowed instruments, and keep bookmarked KiCad builds organized.
+            Track prototype dossiers from draft to archive, inspect borrowed instruments, and keep bookmarked KiCad builds organized.
           </p>
 
           ${
@@ -213,12 +211,12 @@
             !isCloud
               ? `
           <div class="mt-8 border-t border-border pt-6 text-xs text-muted-foreground">
-            Running in local browser storage mode. Sign in or register a student or faculty account above to unlock bench bookings, prototype submissions, and reference bookmarks.
+            Running in local browser storage mode. Sign in or register a student or faculty account above to unlock prototype submissions and reference bookmarks.
           </div>
           `
               : `
           <div class="mt-8 border-t border-border pt-6 text-xs text-muted-foreground">
-            Synced with <strong class="font-medium text-foreground">Firebase Auth &amp; Cloud Firestore</strong>. Sign in above to restore your saved builds, bookings, and clearance status.
+            Synced with <strong class="font-medium text-foreground">Firebase Auth &amp; Cloud Firestore</strong>. Sign in above to restore your saved builds and clearance status.
           </div>
           `
           }
@@ -232,10 +230,6 @@
               <li class="flex items-start gap-2.5">
                 ${ICONS.circuitBoard("mt-0.5 size-4 shrink-0 text-lab")}
                 <span><strong class="font-medium text-foreground">Prototype Submissions:</strong> Draft, document, and publish KiCad PCBs or robotics builds.</span>
-              </li>
-              <li class="flex items-start gap-2.5">
-                ${ICONS.calendarCheck("mt-0.5 size-4 shrink-0 text-lab")}
-                <span><strong class="font-medium text-foreground">Bench Reservations:</strong> Book oscilloscopes, SMD reflow, and Bambu 3D printers.</span>
               </li>
               <li class="flex items-start gap-2.5">
                 ${ICONS.shieldCheck("mt-0.5 size-4 shrink-0 text-copper")}
@@ -418,7 +412,6 @@
           ]
         : []),
       { id: "submissions", label: `My Prototypes (${mySubmittedBuilds.length})` },
-      { id: "bookings", label: `Bench Bookings (${bookings.length})` },
       { id: "saved", label: `Future Builds (${savedProjects.length})` },
       { id: "settings", label: "Profile & Clearance" },
     ];
@@ -539,60 +532,17 @@
               }
             </section>
 
-            <!-- Card 2: Active Gear & Bench Reservations -->
-            <section aria-labelledby="heading-bookings" class="studio-surface-card rounded-xl border border-border bg-card p-6 flex flex-col gap-5">
+            <!-- Card 2: Borrowed Lab Gear & Component Requests -->
+            <section aria-labelledby="heading-gear" class="studio-surface-card rounded-xl border border-border bg-card p-6 flex flex-col gap-5">
               <header class="flex flex-wrap items-center justify-between gap-3">
                 <div class="flex items-center gap-2.5">
-                  ${ICONS.calendarCheck("size-4.5 text-lab")}
-                  <h2 id="heading-bookings" class="font-heading text-lg font-bold text-foreground">Active Gear &amp; Bench Reservations</h2>
+                  ${ICONS.cpu("size-4.5 text-lab")}
+                  <h2 id="heading-gear" class="font-heading text-lg font-bold text-foreground">Borrowed Lab Gear &amp; Component Requests (${componentRequests.length})</h2>
                 </div>
-                <button type="button" data-goto-tab="bookings" class="inline-flex cursor-pointer items-center gap-1 font-mono text-xs font-medium text-lab hover:underline">
-                  <span>Schedule slot</span>
-                  ${ICONS.arrowRight("size-3.5")}
-                </button>
+                <a href="lab.html#inventory" class="font-mono text-xs font-medium text-lab hover:underline">Locker B Inventory &rarr;</a>
               </header>
 
-              ${
-                bookings.length === 0
-                  ? `
-                <div class="rounded-lg border border-dashed border-border bg-background/80 p-5 text-xs text-muted-foreground">
-                  No 2-hour oscilloscope, reflow, or 3D printer slots booked yet.
-                  <button type="button" data-goto-tab="bookings" class="ml-1.5 cursor-pointer font-mono font-medium text-lab hover:underline">Reserve a bench slot &rarr;</button>
-                </div>
-              `
-                  : `
-                <div class="grid grid-cols-1 items-stretch gap-4 md:grid-cols-2">
-                  ${bookings
-                    .slice(0, 4)
-                    .map(
-                      (bk) => `
-                    <article class="flex h-full flex-col justify-between gap-3 rounded-lg border border-border bg-background p-4">
-                      <div class="flex items-start justify-between gap-2">
-                        <div class="min-w-0">
-                          <h3 class="truncate font-heading text-sm font-semibold text-foreground">${escapeHtml(bk.toolName)}</h3>
-                          <p class="mt-0.5 truncate text-xs text-muted-foreground">${escapeHtml(bk.equipmentGroup)}</p>
-                        </div>
-                        <span class="inline-flex shrink-0 items-center rounded-full border border-lab/30 bg-lab-soft px-2.5 py-0.5 font-mono text-[0.6875rem] font-medium text-lab">${escapeHtml(bk.status || "Confirmed")}</span>
-                      </div>
-                      <p class="line-clamp-1 text-xs text-muted-foreground">${escapeHtml(bk.projectNote)}</p>
-                      <div class="flex items-center justify-between gap-2 border-t border-border pt-2.5">
-                        <span class="font-mono text-xs tabular-nums text-foreground">${escapeHtml(bk.date)} · ${escapeHtml(bk.slot)}</span>
-                        <button type="button" data-cancel-booking="${escapeHtml(bk.id)}" class="cursor-pointer font-mono text-[0.6875rem] text-muted-foreground hover:text-destructive">Cancel</button>
-                      </div>
-                    </article>
-                  `
-                    )
-                    .join("")}
-                </div>
-              `
-              }
-
-              <!-- Borrowed Lab Gear & Component Requests -->
               <div class="rounded-lg border border-border bg-background/80 p-4 flex flex-col gap-3">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                  <span class="font-heading text-xs font-semibold text-foreground">Borrowed Lab Gear &amp; Component Requests (${componentRequests.length})</span>
-                  <a href="lab.html#inventory" class="font-mono text-[0.6875rem] font-medium text-lab hover:underline">Locker B Inventory &rarr;</a>
-                </div>
                 ${
                   componentRequests.length === 0
                     ? `<p class="text-xs text-muted-foreground">No components or test leads checked out. Request microcontrollers, sensors, or analyzers from the Lab Inventory.</p>`
@@ -1092,67 +1042,6 @@
           </div>
         </div>
       `;
-    } else if (activeTab === "bookings") {
-      panelHtml = `
-        <div class="grid gap-6 lg:grid-cols-12 lg:items-start">
-          <section class="studio-surface-card rounded-xl border border-border bg-card p-6 lg:col-span-6">
-            <h2 class="mb-4 font-heading text-lg font-bold text-foreground">Reserve Bench Equipment</h2>
-            <div id="profile-booking-mount"></div>
-          </section>
-
-          <section class="studio-surface-card rounded-xl border border-border bg-card p-6 lg:col-span-6">
-            <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
-              <h2 class="font-heading text-lg font-bold text-foreground">Active Bench Reservations (${bookings.length})</h2>
-              <a href="lab.html#inventory" class="font-mono text-xs font-medium text-lab hover:underline">Parts &amp; Gear &rarr;</a>
-            </div>
-            ${
-              bookings.length === 0
-                ? `<p class="text-sm text-muted-foreground">No bench equipment reserved yet. Pick an instrument and 2-hour window on the left.</p>`
-                : `<ul class="space-y-3">
-                  ${bookings
-                    .map((bk) => {
-                      const isEditing = reschedulingBookingId === bk.id;
-                      return `
-                      <li class="rounded-lg border border-border bg-background p-3.5">
-                        <div class="flex items-start justify-between gap-3">
-                          <div class="min-w-0">
-                            <div class="flex flex-wrap items-center gap-2">
-                              <p class="font-heading text-sm font-semibold text-foreground">${escapeHtml(bk.toolName)}</p>
-                              <span class="rounded-full border border-lab/30 bg-lab-soft px-2 py-0.5 font-mono text-[0.625rem] font-medium text-lab">${escapeHtml(bk.status || "Confirmed")}</span>
-                            </div>
-                            <p class="mt-0.5 font-mono text-[0.6875rem] text-muted-foreground">${escapeHtml(bk.date)} · ${escapeHtml(bk.slot)} · ${escapeHtml(bk.equipmentGroup)}</p>
-                            <p class="mt-1 text-xs text-muted-foreground">${escapeHtml(bk.projectNote)}</p>
-                          </div>
-                          <div class="flex shrink-0 items-center gap-1.5">
-                            <button type="button" data-resched-btn="${escapeHtml(bk.id)}" class="inline-flex h-7 cursor-pointer items-center rounded-sm border border-border bg-card px-2 text-xs text-foreground hover:border-lab/45 hover:text-lab">Reschedule</button>
-                            <button type="button" data-cancel-booking="${escapeHtml(bk.id)}" class="inline-flex h-7 cursor-pointer items-center rounded-sm border border-border bg-card px-2 text-xs text-muted-foreground hover:text-destructive">Cancel</button>
-                          </div>
-                        </div>
-                        ${
-                          isEditing
-                            ? `
-                          <form data-resched-form="${escapeHtml(bk.id)}" class="mt-3 grid gap-2 border-t border-border pt-3 sm:grid-cols-3">
-                            <input name="date" type="date" required value="${escapeHtml(bk.date)}" class="h-8 rounded-md border border-input bg-card px-2 font-mono text-xs" />
-                            <select name="slot" class="h-8 rounded-md border border-input bg-card px-2 font-mono text-xs">
-                              ${TIME_SLOTS.map((s) => `<option value="${escapeHtml(s)}" ${s === bk.slot ? "selected" : ""}>${escapeHtml(s)}</option>`).join("")}
-                            </select>
-                            <div class="flex items-center gap-1.5">
-                              <button type="submit" class="inline-flex h-8 flex-1 cursor-pointer items-center justify-center rounded-md bg-lab px-2.5 text-xs font-medium text-white hover:bg-lab/90">Save</button>
-                              <button type="button" data-resched-cancel class="inline-flex h-8 cursor-pointer items-center rounded-md border border-border bg-card px-2.5 text-xs">Back</button>
-                            </div>
-                          </form>
-                        `
-                            : ""
-                        }
-                      </li>
-                    `;
-                    })
-                    .join("")}
-                </ul>`
-            }
-          </section>
-        </div>
-      `;
     } else if (activeTab === "saved") {
       const sq = savedQuery.trim().toLowerCase();
       const filteredSaved = !sq
@@ -1389,10 +1278,6 @@
                 ? `<a href="admin.html" class="hero-cta-btn inline-flex min-h-10 items-center justify-center gap-2 rounded-md border border-copper/40 bg-copper-soft px-4 py-2 text-xs font-medium text-copper shadow-2xs transition-colors hover:bg-card">${ICONS.shieldCheck("size-4")}<span>Admin Control Panel</span></a>`
                 : ""
             }
-            <button type="button" id="wb-quick-book" class="hero-cta-btn inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-md border border-border bg-card px-4 py-2 text-xs font-medium text-foreground shadow-2xs transition-colors hover:border-lab/40 hover:text-lab">
-              ${ICONS.calendarCheck("size-4 text-lab")}
-              <span>Reserve Bench Slot</span>
-            </button>
             <button type="button" id="wb-quick-submit" class="hero-cta-btn inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-md bg-primary px-4 py-2 text-xs font-medium text-primary-foreground shadow-2xs transition-colors hover:bg-lab">
               ${ICONS.plusCircle("size-4")}
               <span>Submit New Prototype</span>
@@ -1400,21 +1285,8 @@
           </div>
         </section>
 
-        <!-- Glanceable 4-Card Metrics Strip -->
-        <section id="profile-metrics-strip" aria-label="Lab activity metrics" class="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <button type="button" data-goto-tab="bookings" class="studio-surface-card profile-metric-card flex h-full cursor-pointer flex-col justify-between gap-3 rounded-xl border border-border bg-card p-5 text-left">
-            <div class="flex items-center justify-between gap-2">
-              <span class="font-medium text-xs text-muted-foreground">Active Bench Bookings</span>
-              ${ICONS.calendarCheck("size-4 text-lab")}
-            </div>
-            <div class="flex items-baseline gap-2">
-              <span data-wb-counter="${bookings.length}" class="font-heading text-2xl font-bold tabular-nums text-foreground">${bookings.length}</span>
-              <span class="text-xs text-muted-foreground">${bookings.length === 1 ? "upcoming slot" : "upcoming slots"}</span>
-            </div>
-            <p class="truncate font-mono text-xs tabular-nums text-lab">
-              ${nextBooking ? `Next: ${escapeHtml(nextBooking.toolName)} · ${escapeHtml(nextBooking.slot.split(" ")[0])}` : "Reserve a 2-hour slot"}
-            </p>
-          </button>
+        <!-- Glanceable 3-Card Metrics Strip -->
+        <section id="profile-metrics-strip" aria-label="Lab activity metrics" class="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-3">
 
           <button type="button" data-goto-tab="submissions" class="studio-surface-card profile-metric-card flex h-full cursor-pointer flex-col justify-between gap-3 rounded-xl border border-border bg-card p-5 text-left">
             <div class="flex items-center justify-between gap-2">
@@ -1719,12 +1591,6 @@
 
     if (activeTab === "submissions") {
       initBuildSubmissionForm("profile-submit-mount", {
-        onSuccess: () => render(),
-      });
-    }
-
-    if (activeTab === "bookings") {
-      initBenchBookingForm("profile-booking-mount", {
         onSuccess: () => render(),
       });
     }
