@@ -895,10 +895,13 @@
     const logoPath = safeImageUrl(siteConfig.collegeLogo || "");
     const monogram = escapeHtml(siteConfig.collegeShortName || "IEM");
     const collegeTitle = escapeHtml(siteConfig.collegeName || "College");
+    const isSmall = sizeClass === "size-8";
+    const heightCss = isFooter ? "2.75rem" : isSmall ? "2rem" : "2.25rem";
+    const padCss = isFooter ? "3px 6px" : "2px 5px";
     const fallbackStyle = isFooter
       ? "display:none;min-width:2.75rem;height:2.75rem;padding:0 0.5rem;font-size:0.75rem;letter-spacing:0.08em;"
       : "display:none;font-size:0.625rem;letter-spacing:0.06em;";
-    const imgStyle = isFooter ? "width:auto;" : "";
+    const imgStyle = `height:${heightCss};width:auto;background:#ffffff;padding:${padCss};`;
     const fallbackMarkup = `<span data-college-logo-fallback class="inline-flex ${sizeClass} shrink-0 items-center justify-center rounded-md border border-dashed border-border bg-card font-mono font-semibold text-muted-foreground" style="${fallbackStyle}" title="${collegeTitle} logo slot">${monogram}</span>`;
 
     if (!logoPath) {
@@ -910,7 +913,7 @@
         <img
           src="${escapeHtml(logoPath)}"
           alt="${collegeTitle} logo"
-          class="${sizeClass} shrink-0 rounded-md object-contain"
+          class="shrink-0 rounded-md border border-border object-contain"
           style="${imgStyle}"
           onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='inline-flex';"
         />
