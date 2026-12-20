@@ -27,10 +27,10 @@
   });
 
   const DEV_IMAGES = {
-    "shouri-chakraborty": "images/developers/dev-01.jpg",
-    "subhradeep-roy-chowdhury": "images/developers/dev-02.jpg",
-    "parthiba-mandal": "images/developers/dev-03.jpg",
-    "iedc-contributor-04": "images/developers/dev-04.jpg",
+    "subhradeep-roy-chowdhury": "images/developers/subhradeep.jpg",
+    "shouri-chakraborty": "images/developers/shouri.jpg",
+    "parthiba-mandal": "images/projects/artix7-fpga-dsp-analyzer.jpg",
+    "sudipta-naiya": "images/developers/sudipta.jpg",
   };
 
   const SOCIAL_ICONS = {
@@ -61,6 +61,7 @@
     );
     return (
       (match && match.avatarImage) ||
+      dev.avatar ||
       dev.image ||
       DEV_IMAGES[dev.id] ||
       "images/projects/stm32-cnc-pcb-mill.jpg"
