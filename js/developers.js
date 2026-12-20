@@ -8,6 +8,7 @@
     renderHeader,
     renderFooter,
     renderBenchGrid,
+    startSlowHeadingTyping,
   } = window.IEDC;
 
   renderHeader("developers");
@@ -20,54 +21,10 @@
     });
   }
 
-  (function startSlowHeroTyping() {
-    const el = document.getElementById("developers-hero-heading");
-    if (!el) return;
-    const fullText = "Meet the Developers";
-    const reduced =
-      typeof window.matchMedia === "function" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduced) return;
-
-    el.classList.add("typing-host");
-    el.innerHTML =
-      `<span class="sr-only">${escapeHtml(fullText)}</span>` +
-      `<span class="typing-ghost" aria-hidden="true">${escapeHtml(fullText)}</span>` +
-      `<span class="typing-overlay" aria-hidden="true"><span class="dev-typed-text"></span><span class="typing-caret is-blinking"></span></span>`;
-
-    const textNode = el.querySelector(".dev-typed-text");
-    const caretEl = el.querySelector(".typing-caret");
-    if (!textNode || !caretEl) return;
-
-    let idx = 0;
-    let timerId = 0;
-
-    function tick() {
-      idx += 1;
-      textNode.textContent = fullText.slice(0, idx);
-
-      if (idx < fullText.length) {
-        const ch = fullText[idx - 1];
-        const delay = ch === " " ? 135 : 95;
-        timerId = window.setTimeout(tick, delay);
-      } else {
-        caretEl.classList.add("is-blinking");
-        timerId = window.setTimeout(() => {
-          el.classList.remove("typing-host");
-          el.textContent = fullText;
-        }, 1200);
-      }
-    }
-
-    timerId = window.setTimeout(tick, 260);
-    window.addEventListener(
-      "beforeunload",
-      () => {
-        if (timerId) window.clearTimeout(timerId);
-      },
-      { once: true }
-    );
-  })();
+  startSlowHeadingTyping(document.getElementById("developers-hero-heading"), {
+    prefixText: "Meet the Developers",
+    accentText: "",
+  });
 
   const DEV_IMAGES = {
     "shouri-chakraborty": "images/projects/stm32-cnc-pcb-mill.jpg",

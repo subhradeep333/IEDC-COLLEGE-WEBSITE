@@ -99,7 +99,15 @@
   }
 
   function splitHeadingWords(headingEl) {
-    if (!headingEl || headingEl.dataset.wordsSplit === "1") {
+    if (
+      !headingEl ||
+      headingEl.dataset.wordsSplit === "1" ||
+      headingEl.classList.contains("typing-host") ||
+      headingEl.id === "hero-statement" ||
+      headingEl.id === "lab-hero-heading" ||
+      headingEl.id === "products-hero-heading" ||
+      headingEl.id === "developers-hero-heading"
+    ) {
       return headingEl ? Array.from(headingEl.querySelectorAll(".hero-word")) : [];
     }
     const rawLabel = (headingEl.textContent || "").replace(/\s+/g, " ").trim();
@@ -234,6 +242,9 @@
         const usesTyping = Boolean(
           headline &&
             (headline.id === "hero-statement" ||
+              headline.id === "lab-hero-heading" ||
+              headline.id === "products-hero-heading" ||
+              headline.id === "developers-hero-heading" ||
               headline.classList.contains("typing-host"))
         );
         const headlineWords = usesTyping ? [] : splitHeadingWords(headline);
@@ -497,6 +508,11 @@
       if (
         el.id === "dev-hero-title" ||
         el.id === "dev-signature-heading" ||
+        el.id === "hero-statement" ||
+        el.id === "lab-hero-heading" ||
+        el.id === "products-hero-heading" ||
+        el.id === "developers-hero-heading" ||
+        el.classList.contains("typing-host") ||
         el.closest(".hero-studio-grid, #profile-root, #auth-root") ||
         el.dataset.headingAnimated === "1"
       ) {

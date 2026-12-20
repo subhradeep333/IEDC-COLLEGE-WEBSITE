@@ -2822,6 +2822,99 @@
     render();
   }
 
+  function startSlowHeadingTyping(
+    el,
+    {
+      prefixText = "",
+      accentText = "",
+      charDelay = 95,
+      spaceDelay = 135,
+      periodDelay = 280,
+      startDelay = 220,
+      holdCaretMs = 900,
+    } = {}
+  ) {
+    if (!el) return;
+    const fullText = prefixText + accentText;
+    if (!fullText) return;
+
+    const reduced =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) return;
+
+    const finalHtml = accentText
+      ? `${escapeHtml(prefixText)}<span class="text-lab">${escapeHtml(accentText)}</span>`
+      : escapeHtml(prefixText);
+
+    el.classList.add("typing-host");
+    el.innerHTML =
+      `<span class="sr-only">${escapeHtml(fullText)}</span>` +
+      `<span class="typing-ghost" aria-hidden="true">${finalHtml}</span>` +
+      `<span class="typing-overlay" aria-hidden="true"><span data-typed-prefix></span><span data-typed-accent class="text-lab"></span><span class="typing-caret is-blinking"></span></span>`;
+
+    const prefixNode = el.querySelector("[data-typed-prefix]");
+    const accentNode = el.querySelector("[data-typed-accent]");
+    const caretEl = el.querySelector(".typing-caret");
+    if (!prefixNode || !accentNode || !caretEl) return;
+
+    let idx = 0;
+    let timerId = 0;
+    let started = false;
+
+    function tick() {
+      idx += 1;
+      const shown = fullText.slice(0, idx);
+      if (idx <= prefixText.length) {
+        prefixNode.textContent = shown;
+        accentNode.textContent = "";
+      } else {
+        prefixNode.textContent = prefixText;
+        accentNode.textContent = shown.slice(prefixText.length);
+      }
+
+      if (idx < fullText.length) {
+        caretEl.classList.remove("is-blinking");
+        const ch = fullText[idx - 1];
+        const delay = ch === " " ? spaceDelay : ch === "." ? periodDelay : charDelay;
+        timerId = window.setTimeout(tick, delay);
+      } else {
+        caretEl.classList.add("is-blinking");
+        timerId = window.setTimeout(() => {
+          caretEl.classList.remove("is-blinking");
+          caretEl.classList.add("is-done");
+          timerId = window.setTimeout(() => {
+            el.classList.remove("typing-host");
+            el.innerHTML = finalHtml;
+          }, 460);
+        }, holdCaretMs);
+      }
+    }
+
+    function begin() {
+      if (started) return;
+      started = true;
+      timerId = window.setTimeout(tick, startDelay);
+    }
+
+    if (document.fonts && document.fonts.ready) {
+      Promise.race([
+        document.fonts.ready,
+        new Promise((resolve) => window.setTimeout(resolve, 350)),
+      ]).then(begin);
+    } else {
+      begin();
+    }
+
+    window.addEventListener(
+      "beforeunload",
+      () => {
+        if (timerId) window.clearTimeout(timerId);
+      },
+      { once: true }
+    );
+  }
+
   window.IEDC = Object.assign(window.IEDC || {}, {
     escapeHtml,
     safeHref,
@@ -2838,6 +2931,7 @@
     observeOffscreenElement,
     renderLabCapabilities,
     renderLabPipeline,
+    startSlowHeadingTyping,
     initBenchBookingForm,
     initBuildSubmissionForm,
     mountProjectImagesWidget,
