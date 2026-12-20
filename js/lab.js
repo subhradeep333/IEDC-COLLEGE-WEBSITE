@@ -1467,6 +1467,14 @@
             <h3 class="font-heading text-lg font-bold text-foreground">Submitted “${escapeHtml(publishedResult.title)}”</h3>
             <p class="text-xs leading-relaxed text-muted-foreground">
               ${
+                publishedResult.cloudError
+                  ? `<span class="font-medium text-destructive">Cloud sync warning: ${escapeHtml(publishedResult.cloudError)}</span>`
+                  : publishedResult.cloudSynced
+                    ? "Synced to Cloud Firestore. It is visible to you in My Prototypes and to Developer Admins for approval before appearing on the public showcase."
+                    : "Syncing submission to Cloud Firestore…"
+              }
+            </p>
+              ${
                 publishedResult.projectType === "commercial" && publishedResult.product
                   ? `Commercialized Project (${escapeHtml(publishedResult.product.sku)}) is linked to your profile with status <strong>Pending Review</strong>. Administrators will review it independently.`
                   : `Regular Project is linked to your profile inside ${escapeHtml(publishedResult.domain)} (${escapeHtml(publishedResult.year)}) with status <strong>Pending Review</strong>.`
@@ -2011,6 +2019,11 @@
             })
           );
           renderToolkitTabs();
+          if (publishedResult && publishedResult.cloudPromise) {
+            publishedResult.cloudPromise.then(() => {
+              renderToolkitTabs();
+            });
+          }
         }
       });
     }

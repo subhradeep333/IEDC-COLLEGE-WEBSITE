@@ -895,6 +895,46 @@
                 ? profile.savedNotes
                 : {};
             attachFirestoreSubscriptions(fbServices, firebaseUser);
+            (async () => {
+              const pending = (state.submittedBuilds || []).filter(
+                (b) =>
+                  b &&
+                  b.slug &&
+                  b.cloudSynced === false &&
+                  (!b.authorUid ||
+                    b.authorUid === "guest-session" ||
+                    b.authorUid === firebaseUser.uid)
+              );
+              for (const b of pending) {
+                try {
+                  const payload = Object.assign({}, b, {
+                    authorUid: firebaseUser.uid,
+                  });
+                  delete payload.authorEmail;
+                  delete payload.cloudSynced;
+                  delete payload.cloudError;
+                  delete payload.cloudPromise;
+                  await fbServices.setDoc(
+                    fbServices.doc(fbServices.db, "projects", b.slug),
+                    payload
+                  );
+                  commit((prev) =>
+                    Object.assign({}, prev, {
+                      submittedBuilds: prev.submittedBuilds.map((item) =>
+                        item.slug === b.slug
+                          ? Object.assign({}, item, {
+                              authorUid: firebaseUser.uid,
+                              cloudSynced: true,
+                            })
+                          : item
+                      ),
+                    })
+                  );
+                } catch {
+                  // Ignore retry error; will retry next session
+                }
+              }
+            })();
           } catch (err) {
             cloudInitError = formatFirebaseError(
               err,
@@ -1340,6 +1380,9 @@
         role: String(m.role || "Student Builder").trim(),
         accountType: m.accountType === "faculty" ? "faculty" : "student",
         githubUrl: String(m.githubUrl || "").trim(),
+        avatarImage: isValidIdDataUrl(String(m.avatarImage || ""))
+          ? String(m.avatarImage)
+          : "",
       };
     };
 
@@ -2768,22 +2811,22 @@
         },
         {
           label: "Platform",
-          value: String(input.primaryPlatform || "").trim(),
+          value: String(input.primaryPlatform || "Embedded MCU").trim().slice(0, 120) || "Embedded MCU",
         },
         {
           label: "Dossier ID",
-          value: trackingId,
+          value: trackingId.slice(0, 120),
         },
       ],
       bom: [
         {
-          partName: String(input.primaryPlatform || "").trim(),
+          partName: String(input.primaryPlatform || "Embedded MCU").trim().slice(0, 120) || "Embedded MCU",
           partNumber: "MCU-CORE-01",
           category: "Compute",
           quantity: 1,
-          notes: input.softwareStack
+          notes: (input.softwareStack
             ? `Firmware & Software: ${String(input.softwareStack).trim()}`
-            : "Core compute / controller board logged in student submission",
+            : "Core compute / controller board logged in student submission").slice(0, 240),
         },
         ...extraBom,
       ],
@@ -2811,21 +2854,21 @@
         .filter(Boolean)
         .slice(0, 5);
       project.product = {
-        sku: productSku,
-        productTitle: String(input.title || "").trim(),
+        sku: productSku.slice(0, 60),
+        productTitle: String(input.title || "").trim().slice(0, 160),
         priceInr,
-        unitLabel: String(input.unitLabel || "").trim() || (priceInr > 0 ? "per unit" : "request quote"),
+        unitLabel: (String(input.unitLabel || "").trim() || (priceInr > 0 ? "per unit" : "request quote")).slice(0, 60),
         stockCount,
-        availability,
+        availability: availability.slice(0, 60),
         validationStatus: "Pending Review",
-        listingStage: orderOption || "Direct Order",
+        listingStage: (orderOption || "Direct Order").slice(0, 80),
         leadTime:
-          String(input.leadTime || "").trim() ||
-          (availability === "In Stock" ? "Ships in 2–3 days" : "Built to order · 5–7 days"),
+          (String(input.leadTime || "").trim() ||
+          (availability === "In Stock" ? "Ships in 2–3 days" : "Built to order · 5–7 days")).slice(0, 80),
         warranty:
-          String(input.warranty || "").trim() || "6-month IEDC lab support",
+          (String(input.warranty || "").trim() || "6-month IEDC lab support").slice(0, 160),
         minOrderQty: 1,
-        highlights: highlightsList.length > 0 ? highlightsList : [`Commercial offering (${productSku})`],
+        highlights: (highlightsList.length > 0 ? highlightsList : [`Commercial offering (${productSku})`]).map((h) => String(h).slice(0, 200)),
       };
     } else {
       project.academicReview = {
@@ -2841,37 +2884,59 @@
       })
     );
 
-    const authUid =
-      cloudConfigured &&
-      fbServices &&
-      fbServices.auth &&
-      fbServices.auth.currentUser &&
-      fbServices.auth.currentUser.uid;
-    if (authUid && fbServices.setDoc && fbServices.doc && fbServices.db) {
-      const firestoreProject = Object.assign({}, project, {
-        authorUid: authUid,
-      });
-      delete firestoreProject.authorEmail;
+    if (cloudConfigured) {
       project.cloudSynced = false;
-      project.cloudPromise = fbServices
-        .setDoc(fbServices.doc(fbServices.db, "projects", project.slug), firestoreProject)
-        .then(() => {
+      project.cloudError = "";
+      project.cloudPromise = (async () => {
+        try {
+          await readyPromise;
+          const authUid =
+            fbServices &&
+            fbServices.auth &&
+            fbServices.auth.currentUser &&
+            fbServices.auth.currentUser.uid;
+          if (!authUid || !fbServices.setDoc || !fbServices.doc || !fbServices.db) {
+            project.cloudError = "Sign in to sync this submission to other devices.";
+            return { ok: false, error: project.cloudError };
+          }
+          const firestoreProject = Object.assign({}, project, {
+            authorUid: authUid,
+          });
+          delete firestoreProject.authorEmail;
+          delete firestoreProject.cloudSynced;
+          delete firestoreProject.cloudError;
+          delete firestoreProject.cloudPromise;
+          await fbServices.setDoc(
+            fbServices.doc(fbServices.db, "projects", project.slug),
+            firestoreProject
+          );
           project.cloudSynced = true;
+          project.authorUid = authUid;
+          cloudProjects = [
+            Object.assign({}, firestoreProject),
+            ...cloudProjects.filter((p) => p.slug !== project.slug),
+          ];
           commit((prev) =>
             Object.assign({}, prev, {
               submittedBuilds: prev.submittedBuilds.map((b) =>
                 b.slug === project.slug
-                  ? Object.assign({}, b, { cloudSynced: true })
+                  ? Object.assign({}, b, { authorUid: authUid, cloudSynced: true })
                   : b
               ),
             })
           );
           return { ok: true };
-        })
-        .catch((err) => ({
-          ok: false,
-          error: formatFirebaseError(err, "Saved locally; Firestore publish failed."),
-        }));
+        } catch (err) {
+          project.cloudError = formatFirebaseError(
+            err,
+            "Saved locally; Firestore publish failed."
+          );
+          return { ok: false, error: project.cloudError };
+        }
+      })();
+    } else {
+      project.cloudSynced = true;
+      project.cloudPromise = Promise.resolve({ ok: true });
     }
 
     return project;
