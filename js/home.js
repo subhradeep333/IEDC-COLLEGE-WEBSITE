@@ -809,7 +809,7 @@
     botmRoot.innerHTML = `
       <div class="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
         <div class="grid items-stretch lg:grid-cols-12">
-          <div class="relative min-h-60 overflow-hidden bg-muted lg:col-span-5">
+          <div class="relative overflow-hidden bg-muted lg:col-span-5" style="min-height: 12rem;">
             <img
               src="${escapeHtml(safeImageUrl(featuredBuild.coverImage))}"
               alt="${escapeHtml(featuredBuild.title)}"
@@ -822,7 +822,7 @@
               Build of the Month
             </span>
           </div>
-          <div class="flex flex-col justify-between gap-4 p-5 sm:p-6 lg:col-span-7">
+          <div class="flex flex-col justify-between gap-3 p-4 sm:p-5 lg:col-span-7">
             <div>
               <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-xs text-muted-foreground">
                 <span>${escapeHtml(featuredBuild.domain)} · ${escapeHtml(featuredBuild.semester)}</span>
@@ -882,13 +882,13 @@
     selectedProjects = getLiveSelectedProjects();
     if (selectedProjects.length === 0) {
       spreadsRoot.innerHTML = `
-        <div class="rounded-xl border border-dashed border-border bg-card p-8 text-center">
+        <div class="rounded-xl border border-dashed border-border bg-card p-6 text-center md:col-span-2 lg:col-span-3">
           <p class="font-mono text-xs uppercase tracking-wider text-muted-foreground">Selected Builds · 0 Entries</p>
-          <h3 class="mt-2 font-heading text-xl font-bold text-foreground">Ready for Student Hardware Dossiers</h3>
-          <p class="mx-auto mt-1.5 max-w-lg text-sm text-muted-foreground">
+          <h3 class="mt-2 font-heading text-lg font-bold text-foreground">Ready for Student Hardware Dossiers</h3>
+          <p class="mx-auto mt-1.5 max-w-lg text-xs leading-relaxed text-muted-foreground">
             Submit a student build with bench photos, technical specs, and tagged collaborators to showcase it in the Selected Builds gallery.
           </p>
-          <div class="mt-5 flex flex-wrap justify-center gap-3">
+          <div class="mt-4 flex flex-wrap justify-center gap-3">
             <a href="lab.html#submit" class="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-4 text-xs font-medium text-primary-foreground transition-colors hover:bg-lab">Submit a Project</a>
             <a href="login.html" class="inline-flex h-9 items-center rounded-md border border-border bg-background px-4 text-xs font-medium text-foreground hover:bg-muted">Sign In</a>
           </div>
@@ -971,66 +971,65 @@
           : "";
 
         return `
-          <article class="grid items-center gap-8 lg:grid-cols-12 lg:gap-14">
-            <div class="${isFlipped ? "lg:order-2 lg:col-span-7" : "lg:col-span-7"}">
-              <div class="js-spread-frame group overflow-hidden rounded-lg border border-border bg-card shadow-xs">
-                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-background px-4 py-2.5">
-                  <div class="inline-flex min-w-0 flex-wrap items-center gap-2 text-xs font-medium">
-                    <span class="font-mono tabular-nums text-muted-foreground">0${index + 1}</span>
-                    <span aria-hidden="true" class="text-border">/</span>
-                    <span>${escapeHtml(project.domain)}</span>
-                    <span aria-hidden="true" class="hidden text-border sm:inline">·</span>
-                    <span class="hidden font-mono text-muted-foreground sm:inline">${escapeHtml(project.primaryPlatform)}</span>
-                  </div>
-                  ${statusBadgeHtml(project.status, false)}
-                </div>
-
-                <div class="relative aspect-16/10 w-full overflow-hidden bg-muted">
-                  <img
-                    src="${escapeHtml(safeImageUrl(project.coverImage))}"
-                    alt="${escapeHtml(project.title)}"
-                    width="1280"
-                    height="720"
-                    ${index === 0 ? 'fetchpriority="high"' : 'loading="lazy"'}
-                    class="hover-zoom-media h-full w-full object-cover"
-                  />
-                  ${pinButtons}
-                </div>
-
-                ${inspectorHtml}
+          <article class="js-spread-frame group flex flex-col overflow-hidden rounded-xl border border-border bg-card shadow-xs">
+            <div class="flex items-center justify-between gap-2 border-b border-border bg-background px-3.5 py-2">
+              <div class="inline-flex min-w-0 items-center gap-1.5 text-xs font-medium">
+                <span class="font-mono tabular-nums text-muted-foreground">0${index + 1}</span>
+                <span aria-hidden="true" class="text-border">/</span>
+                <span class="truncate">${escapeHtml(project.domain)}</span>
               </div>
+              ${statusBadgeHtml(project.status, false)}
             </div>
 
-            <div class="flex flex-col gap-5 lg:col-span-5 ${isFlipped ? "lg:order-1" : ""}">
-              <div class="flex items-center gap-2.5 font-mono text-xs tabular-nums text-muted-foreground">
-                <span>Featured Build 0${index + 1}</span>
-                <span aria-hidden="true">·</span>
-                <span>${escapeHtml(project.year)} ${escapeHtml(project.semester)}</span>
+            <div class="relative aspect-16/10 w-full overflow-hidden bg-muted">
+              <img
+                src="${escapeHtml(safeImageUrl(project.coverImage))}"
+                alt="${escapeHtml(project.title)}"
+                width="1280"
+                height="720"
+                ${index === 0 ? 'fetchpriority="high"' : 'loading="lazy"'}
+                class="hover-zoom-media h-full w-full object-cover"
+              />
+              ${pinButtons}
+            </div>
+
+            ${inspectorHtml}
+
+            <div class="flex flex-1 flex-col justify-between gap-3 p-4">
+              <div class="flex flex-col gap-1.5">
+                <div class="flex items-center gap-2 font-mono text-[0.6875rem] tabular-nums text-muted-foreground">
+                  <span>${escapeHtml(project.primaryPlatform || "Hardware")}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>${escapeHtml(project.year)} ${escapeHtml(project.semester)}</span>
+                </div>
+                <h3 class="font-heading text-base font-bold leading-snug text-foreground">${escapeHtml(project.title)}</h3>
+                <p class="line-clamp-2 text-xs leading-relaxed text-muted-foreground">${escapeHtml(project.tagline)}</p>
               </div>
 
-              <h3 class="font-heading text-[clamp(1.5rem,2.5vw,2rem)] leading-[1.15] font-bold">${escapeHtml(project.title)}</h3>
-              <p class="text-[0.9375rem] leading-relaxed text-muted-foreground">${escapeHtml(project.tagline)}</p>
+              ${
+                project.keySpecs && project.keySpecs.length
+                  ? `<dl class="grid grid-cols-2 gap-x-4 gap-y-2 border-y border-border py-2.5">
+                      ${project.keySpecs
+                        .slice(0, 2)
+                        .map(
+                          (spec) => `
+                        <div class="min-w-0">
+                          <dt class="truncate text-[0.6875rem] text-muted-foreground">${escapeHtml(spec.label)}</dt>
+                          <dd class="truncate font-mono text-xs font-medium tabular-nums text-foreground">${escapeHtml(spec.value)}</dd>
+                        </div>
+                      `
+                        )
+                        .join("")}
+                    </dl>`
+                  : ""
+              }
 
-              <dl class="grid grid-cols-2 gap-x-5 gap-y-3.5 border-y border-border py-4">
-                ${project.keySpecs
-                  .slice(0, 4)
-                  .map(
-                    (spec) => `
-                  <div>
-                    <dt class="text-xs text-muted-foreground">${escapeHtml(spec.label)}</dt>
-                    <dd class="mt-0.5 font-mono text-[0.8125rem] font-medium tabular-nums text-foreground">${escapeHtml(spec.value)}</dd>
-                  </div>
-                `
-                  )
-                  .join("")}
-              </dl>
-
-              <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-4">
-                <p class="text-[0.8125rem] text-muted-foreground">
-                  Built by <strong class="font-medium text-foreground">${escapeHtml(project.team.map((m) => m.name).join(", "))}</strong>
+              <div class="flex items-center justify-between gap-3 pt-0.5">
+                <p class="truncate text-xs text-muted-foreground">
+                  <strong class="font-medium text-foreground">${escapeHtml(project.team.map((m) => m.name).join(", "))}</strong>
                 </p>
-                <a href="project.html?slug=${encodeURIComponent(project.slug)}" class="spread-cta-btn inline-flex items-center gap-1.5 rounded-md bg-primary px-3.5 text-xs font-medium text-primary-foreground transition-colors hover:bg-lab">
-                  <span>Read Case Study</span>
+                <a href="project.html?slug=${encodeURIComponent(project.slug)}" class="spread-cta-btn inline-flex h-8 shrink-0 items-center gap-1 rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors hover:bg-lab">
+                  <span>Inspect</span>
                   ${ICONS.arrowUpRight("size-3.5")}
                 </a>
               </div>

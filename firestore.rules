@@ -123,7 +123,8 @@ rules_version = '2';
 //   - bookingsOpen: bool (optional)
 //   - updatedBy: string (optional, 0..160 chars)
 //   - updatedAt: timestamp | string (optional, if string max 40 chars)
-// Note: Publicly readable for site configuration; writable/deletable only by Developer Admins.
+// Note: Publicly readable for site configuration; Developer Admins have full write/delete access,
+//       while Approved Faculty can manage Homepage Spotlight (featuredSlug) and Selected Builds (selectedSlugs) only.
 //
 // Collection: productOrders
 // Document ID: {orderId} (auto-generated or client ID)
@@ -890,6 +891,25 @@ service cloud.firestore {
              (!('updatedAt' in data) || isValidTimestampOrString(data.updatedAt, 40));
     }
 
+    // Restrict Approved Faculty on siteSettings create so privileged operational fields cannot be enabled/modified.
+    function isFacultySpotlightOnlyCreate(data) {
+      return (!('banner' in data) ||
+              (data.banner is map &&
+               (!('enabled' in data.banner) || data.banner.enabled == false) &&
+               (!('active' in data.banner) || data.banner.active == false) &&
+               (!('message' in data.banner) || data.banner.message == '') &&
+               (!('text' in data.banner) || data.banner.text == '') &&
+               (!('title' in data.banner) || data.banner.title == '') &&
+               (!('ctaLabel' in data.banner) || data.banner.ctaLabel == '') &&
+               (!('href' in data.banner) || data.banner.href == '') &&
+               (!('link' in data.banner) || data.banner.link == ''))) &&
+             (!('hiddenBuiltinSlugs' in data) || data.hiddenBuiltinSlugs.size() == 0) &&
+             (!('projectOverrides' in data) || data.projectOverrides.size() == 0) &&
+             (!('labBayStatuses' in data) || data.labBayStatuses.size() == 0) &&
+             (!('submissionsOpen' in data) || data.submissionsOpen == true) &&
+             (!('bookingsOpen' in data) || data.bookingsOpen == true);
+    }
+
     function isValidProductOrder(data, orderId) {
       let requiredKeys = [
         'id',
@@ -1147,11 +1167,23 @@ service cloud.firestore {
     }
 
     // Global site configuration & operational flags (e.g. siteSettings/global).
-    // Publicly readable by visitors; writable and deletable only by Developer Admins.
+    // Publicly readable by visitors; Developer Admins have full write/delete access,
+    // and Approved Faculty can manage Homepage Spotlight (featuredSlug) and Selected Builds (selectedSlugs).
     match /siteSettings/{settingId} {
       allow read: if true;
-      allow create, update: if isDeveloperAdmin() &&
-                               isValidSiteSettings(request.resource.data, settingId);
+      allow create: if isValidSiteSettings(request.resource.data, settingId) &&
+                       (isDeveloperAdmin() ||
+                        (isApprovedFaculty() &&
+                         isFacultySpotlightOnlyCreate(request.resource.data)));
+      allow update: if isValidSiteSettings(request.resource.data, settingId) &&
+                       (isDeveloperAdmin() ||
+                        (isApprovedFaculty() &&
+                         request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                           'featuredSlug',
+                           'selectedSlugs',
+                           'updatedBy',
+                           'updatedAt'
+                         ])));
       allow delete: if isDeveloperAdmin();
     }
 

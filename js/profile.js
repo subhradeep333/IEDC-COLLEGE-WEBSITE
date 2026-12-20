@@ -36,6 +36,8 @@
   let pendingProfileAvatar = null;
   let pendingProfileDraft = null;
   let isSavingProfile = false;
+  let spotlightMsg = "";
+  let spotlightError = "";
   let settingsMsg = "";
   let idFormError = "";
   let idFormSuccess = "";
@@ -384,8 +386,12 @@
     const isAdmin = auth.isDeveloperAdmin ? auth.isDeveloperAdmin(user) : false;
     const isFaculty = user.accountType === "faculty";
     const canReviewIds = isFaculty || isAdmin;
+    const canAccessSpotlight = isFaculty || isAdmin;
+    const canEditSpotlight = auth.canManageSpotlight
+      ? auth.canManageSpotlight(user)
+      : isAdmin;
 
-    if (!canReviewIds && activeTab === "reviews") {
+    if (!canReviewIds && (activeTab === "reviews" || activeTab === "spotlight")) {
       activeTab = "overview";
     }
 
@@ -404,6 +410,10 @@
                 reviewState.students.length > 0
                   ? `Student ID Reviews (${reviewState.students.length})`
                   : "Student ID Reviews",
+            },
+            {
+              id: "spotlight",
+              label: "Homepage Spotlight",
             },
           ]
         : []),
@@ -857,6 +867,96 @@
                       )
                       .join("")}
                   </div>`
+          }
+        </section>
+      `;
+    } else if (activeTab === "spotlight" && canAccessSpotlight) {
+      const siteSettings = auth.getSiteSettings ? auth.getSiteSettings() : {};
+      const featuredSlug = String(siteSettings.featuredSlug || "").trim();
+      const selectedList = Array.isArray(siteSettings.selectedSlugs)
+        ? siteSettings.selectedSlugs
+        : [];
+      const selectedSet = new Set(selectedList);
+      const publishedBuilds = auth.getAllProjects ? auth.getAllProjects() : [];
+
+      panelHtml = `
+        <section class="studio-surface-card rounded-xl border border-border bg-card p-6 sm:p-8">
+          <div class="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
+            <div>
+              <h2 class="flex items-center gap-2 font-heading text-lg font-semibold text-foreground">
+                ${ICONS.star("size-4 text-copper")}
+                <span>Homepage Spotlight &amp; Selected Builds</span>
+              </h2>
+              <p class="mt-1 text-xs text-muted-foreground">
+                Choose the main featured <strong>Homepage Spotlight</strong> build and pin up to 6 builds to the <strong>Selected Builds</strong> showcase. Accessible to Developer Admins and approved Faculty.
+              </p>
+            </div>
+            <span class="rounded-full border border-border bg-background px-2.5 py-1 font-mono text-[11px] text-muted-foreground">
+              ${selectedList.length} / 6 Selected
+            </span>
+          </div>
+
+          ${
+            spotlightMsg
+              ? `<div role="status" class="mb-4 flex items-center gap-2 rounded-lg border border-lab/35 bg-lab-soft/45 p-3 text-xs font-medium text-foreground">${ICONS.checkCircle("size-4 text-lab")}<span>${escapeHtml(spotlightMsg)}</span></div>`
+              : ""
+          }
+          ${
+            spotlightError
+              ? `<div role="alert" class="mb-4 flex items-center gap-2 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-xs font-medium text-destructive">${ICONS.alertCircle("size-4")}<span>${escapeHtml(spotlightError)}</span></div>`
+              : ""
+          }
+
+          ${
+            !canEditSpotlight
+              ? `
+                <div class="rounded-xl border border-copper/35 bg-copper-soft/40 p-5 text-sm">
+                  <p class="font-semibold text-foreground">Faculty approval required</p>
+                  <p class="mt-1 text-xs text-muted-foreground">
+                    Your faculty account must be approved (and email verified in cloud mode) before modifying the Homepage Spotlight.
+                  </p>
+                </div>
+              `
+              : publishedBuilds.length === 0
+                ? `
+                  <div class="rounded-xl border border-dashed border-border p-8 text-center">
+                    <p class="text-sm font-medium text-foreground">No published builds available yet</p>
+                    <p class="mt-1 text-xs text-muted-foreground">Once student or faculty builds are approved, you can pin them to the Homepage Spotlight here.</p>
+                  </div>
+                `
+                : `
+                  <div class="space-y-3">
+                    ${publishedBuilds
+                      .map((p) => {
+                        const isSpotlight = featuredSlug ? featuredSlug === p.slug : Boolean(p.featured);
+                        const isSelected = selectedSet.has(p.slug);
+                        return `
+                          <article class="flex flex-col gap-3 rounded-xl border ${isSpotlight ? "border-lab/45 bg-lab-soft/20" : "border-border bg-background"} p-4 sm:flex-row sm:items-center sm:justify-between">
+                            <div class="min-w-0">
+                              <div class="flex flex-wrap items-center gap-1.5">
+                                <a href="project.html?slug=${encodeURIComponent(p.slug)}" class="font-heading text-sm font-semibold text-foreground hover:text-lab">${escapeHtml(p.title)}</a>
+                                ${isSpotlight ? `<span class="rounded bg-lab-soft px-1.5 py-0.5 font-mono text-[10px] font-medium text-lab">Homepage Spotlight</span>` : ""}
+                                ${isSelected ? `<span class="rounded bg-copper-soft px-1.5 py-0.5 font-mono text-[10px] font-medium text-copper">Selected Build</span>` : ""}
+                              </div>
+                              <p class="mt-0.5 font-mono text-[11px] text-muted-foreground">
+                                ${escapeHtml(p.domain)} · ${escapeHtml(p.primaryPlatform || "Custom")}${p.authorName ? ` · By ${escapeHtml(p.authorName)}` : ""}
+                              </p>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2 shrink-0">
+                              <button type="button" data-profile-spotlight="${escapeHtml(p.slug)}" ${isSpotlight ? "disabled" : ""} class="inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-md border ${isSpotlight ? "border-lab/40 bg-lab text-white" : "border-border bg-card text-foreground hover:border-lab hover:text-lab"} px-3 text-xs font-medium disabled:opacity-80">
+                                ${ICONS.star("size-3")}
+                                <span>${isSpotlight ? "Current Spotlight" : "Set Spotlight"}</span>
+                              </button>
+                              <button type="button" data-profile-selected="${escapeHtml(p.slug)}" class="inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-md border ${isSelected ? "border-copper/40 bg-copper text-white" : "border-border bg-card text-foreground hover:border-copper hover:text-copper"} px-3 text-xs font-medium">
+                                <span>${isSelected ? "Remove Selected" : "Pin to Selected"}</span>
+                              </button>
+                            </div>
+                          </article>
+                        `;
+                      })
+                      .join("")}
+                  </div>
+                `
           }
         </section>
       `;
@@ -1850,6 +1950,53 @@
         render();
       });
     }
+
+    root.querySelectorAll("[data-profile-spotlight]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const slug = btn.getAttribute("data-profile-spotlight") || "";
+        if (!slug || !auth.updateSiteSettings) return;
+        spotlightError = "";
+        spotlightMsg = "";
+        const res = await auth.updateSiteSettings({ featuredSlug: slug });
+        if (res && res.ok) {
+          spotlightMsg = `Homepage Spotlight updated to ${slug}.`;
+        } else {
+          spotlightError = (res && res.error) || "Unable to update Homepage Spotlight.";
+        }
+        render();
+      });
+    });
+
+    root.querySelectorAll("[data-profile-selected]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const slug = btn.getAttribute("data-profile-selected") || "";
+        if (!slug || !auth.updateSiteSettings || !auth.getSiteSettings) return;
+        spotlightError = "";
+        spotlightMsg = "";
+        const curSettings = auth.getSiteSettings();
+        const curList = Array.isArray(curSettings.selectedSlugs)
+          ? curSettings.selectedSlugs.slice()
+          : [];
+        const exists = curList.includes(slug);
+        if (!exists && curList.length >= 6) {
+          spotlightError = "You can pin up to 6 builds in Selected Builds. Remove one first.";
+          render();
+          return;
+        }
+        const nextList = exists
+          ? curList.filter((s) => s !== slug)
+          : [...curList, slug];
+        const res = await auth.updateSiteSettings({ selectedSlugs: nextList });
+        if (res && res.ok) {
+          spotlightMsg = exists
+            ? `Removed ${slug} from Selected Builds.`
+            : `Pinned ${slug} to homepage Selected Builds.`;
+        } else {
+          spotlightError = (res && res.error) || "Unable to update Selected Builds.";
+        }
+        render();
+      });
+    });
   }
 
   async function loadPendingReviews(uid) {

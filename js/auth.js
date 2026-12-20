@@ -1033,16 +1033,33 @@
     });
   }
 
+  function canManageSpotlight(userArg) {
+    const user = userArg || getUser();
+    if (!user) return false;
+    if (isDeveloperAdmin(user)) return true;
+    if (user.accountType !== "faculty") return false;
+    if (cloudConfigured) {
+      return Boolean(user.emailVerified && user.facultyApproved);
+    }
+    return true;
+  }
+
   async function updateSiteSettings(patch) {
     const user = getUser();
-    if (!isDeveloperAdmin(user)) {
+    const p = patch || {};
+    const patchKeys = Object.keys(p);
+    const isSpotlightOnly =
+      patchKeys.length > 0 &&
+      patchKeys.every((k) => k === "featuredSlug" || k === "selectedSlugs");
+    if (!isDeveloperAdmin(user) && !(isSpotlightOnly && canManageSpotlight(user))) {
       return {
         ok: false,
-        error: "Developer Admin privileges with verified email are required.",
+        error: isSpotlightOnly
+          ? "Developer Admin or approved Faculty privileges with verified email are required."
+          : "Developer Admin privileges with verified email are required.",
       };
     }
     const prev = getSiteSettings();
-    const p = patch || {};
     const next = {
       banner: p.banner
         ? {
@@ -1102,10 +1119,17 @@
         };
       }
       try {
-        await fbServices.setDoc(
-          fbServices.doc(fbServices.db, "siteSettings", "global"),
-          next
-        );
+        const settingsRef = fbServices.doc(fbServices.db, "siteSettings", "global");
+        if (!isDeveloperAdmin(user) && cloudSiteSettings && fbServices.updateDoc) {
+          await fbServices.updateDoc(settingsRef, {
+            featuredSlug: next.featuredSlug,
+            selectedSlugs: next.selectedSlugs,
+            updatedBy: next.updatedBy,
+            updatedAt: next.updatedAt,
+          });
+        } else {
+          await fbServices.setDoc(settingsRef, next);
+        }
         cloudSiteSettings = next;
         notify();
         return { ok: true, settings: next };
@@ -3716,6 +3740,7 @@
     validateOfficialFacultyEmail,
     getUser,
     isDeveloperAdmin,
+    canManageSpotlight,
     DEVELOPER_ADMIN_EMAILS,
     getSiteSettings,
     updateSiteSettings,
