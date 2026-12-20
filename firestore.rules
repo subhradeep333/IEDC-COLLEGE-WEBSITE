@@ -1043,7 +1043,7 @@ service cloud.firestore {
                        (isDeveloperAdmin() &&
                         isValidUserProfile(request.resource.data, uid));
 
-      // Owner self-update OR Approved Faculty student-ID review update OR Developer Admin full update.
+      // Owner self-update OR Approved Faculty student-ID review update OR Developer Admin update (full or ID-review/role patch).
       allow update: if (isOwner(uid) &&
                         isValidUserProfile(request.resource.data, uid) &&
                         areImmutableFieldsUnchanged([
@@ -1082,9 +1082,48 @@ service cloud.firestore {
                             : resource.data.clearanceLevel
                         )) ||
                        (isDeveloperAdmin() &&
-                        isValidUserProfile(request.resource.data, uid) &&
-                        areImmutableFieldsUnchanged(['uid', 'joinedAt']) &&
-                        request.resource.data.uid == resource.data.uid);
+                        ((isValidUserProfile(request.resource.data, uid) &&
+                          areImmutableFieldsUnchanged(['uid', 'joinedAt']) &&
+                          request.resource.data.uid == resource.data.uid) ||
+                         (request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                            'idVerificationStatus',
+                            'clearanceLevel',
+                            'idReviewNote',
+                            'idReviewedBy',
+                            'idReviewedAt',
+                            'facultyApproved',
+                            'developerAdmin',
+                            'accountType',
+                            'updatedAt'
+                          ]) &&
+                          (!('idVerificationStatus' in request.resource.data) ||
+                           (request.resource.data.idVerificationStatus is string &&
+                            request.resource.data.idVerificationStatus in [
+                              'Not Submitted',
+                              'Pending Review',
+                              'Verified',
+                              'Rejected'
+                            ])) &&
+                          (!('clearanceLevel' in request.resource.data.diff(resource.data).affectedKeys()) ||
+                           validStringLength(request.resource.data, 'clearanceLevel', 1, 60)) &&
+                          (!('idReviewNote' in request.resource.data.diff(resource.data).affectedKeys()) ||
+                           isValidOptionalString(request.resource.data, 'idReviewNote', 240)) &&
+                          (!('idReviewedBy' in request.resource.data.diff(resource.data).affectedKeys()) ||
+                           isValidOptionalString(request.resource.data, 'idReviewedBy', 160)) &&
+                          (!('idReviewedAt' in request.resource.data.diff(resource.data).affectedKeys()) ||
+                           !('idReviewedAt' in request.resource.data) ||
+                           isValidTimestampOrString(request.resource.data.idReviewedAt, 40)) &&
+                          (!('facultyApproved' in request.resource.data.diff(resource.data).affectedKeys()) ||
+                           !('facultyApproved' in request.resource.data) ||
+                           request.resource.data.facultyApproved is bool) &&
+                          (!('developerAdmin' in request.resource.data.diff(resource.data).affectedKeys()) ||
+                           !('developerAdmin' in request.resource.data) ||
+                           request.resource.data.developerAdmin is bool) &&
+                          (!('accountType' in request.resource.data.diff(resource.data).affectedKeys()) ||
+                           (request.resource.data.accountType is string &&
+                            request.resource.data.accountType in ['student', 'faculty'])) &&
+                          (!('updatedAt' in request.resource.data) ||
+                           isValidTimestampOrString(request.resource.data.updatedAt, 40)))));
 
       allow delete: if isOwner(uid) || isDeveloperAdmin();
     }
