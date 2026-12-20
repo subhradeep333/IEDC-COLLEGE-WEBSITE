@@ -113,6 +113,7 @@
                   src="${escapeHtml(imgSrc)}"
                   alt="${escapeHtml(dev.name)}"
                   class="dev-card-img h-full w-full object-cover will-change-transform"
+                  style="object-position: 50% 20%;"
                   ${idx < 2 ? 'fetchpriority="high"' : 'loading="lazy"'}
                 />
                 <div aria-hidden="true" class="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent"></div>
@@ -147,14 +148,15 @@
               class="dev-flip-face dev-flip-back studio-surface-card studio-crosshair pointer-events-none overflow-hidden rounded-xl border border-border bg-card shadow-md"
             >
               <div aria-hidden="true" class="h-0.5 w-full ${accentBgCls}"></div>
-              <div class="grid grid-cols-1 items-stretch gap-6 p-5 sm:p-6 md:grid-cols-12 md:gap-8">
+              <div class="grid grid-cols-1 items-stretch gap-4 p-4 sm:p-6 md:grid-cols-12 md:gap-8">
                 <!-- Left Column: Developer Photo -->
                 <div class="dev-back-photo md:col-span-5 flex flex-col">
-                  <div class="relative aspect-4/3 h-full min-h-56 overflow-hidden rounded-lg border border-border bg-muted">
+                  <div class="relative aspect-4/3 h-full overflow-hidden rounded-lg border border-border bg-muted">
                     <img
                       src="${escapeHtml(imgSrc)}"
                       alt="${escapeHtml(dev.name)}"
                       class="h-full w-full object-cover"
+                      style="object-position: 50% 20%;"
                     />
                     <div aria-hidden="true" class="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-transparent"></div>
                     <div class="absolute inset-x-3 bottom-3 flex items-center justify-between gap-2">

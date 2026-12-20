@@ -1068,20 +1068,20 @@
 
     header.innerHTML = `
       <div class="site-header-inner">
-        <a href="index.html" class="group flex min-w-0 shrink-0 items-center gap-3 justify-self-start rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4">
+        <a href="index.html" class="group flex min-w-0 items-center gap-2 justify-self-start rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4">
           <span class="inline-flex shrink-0 items-center gap-2">
             <img
               src="images/iedc-logo-mark.png"
               alt=""
               aria-hidden="true"
-              class="size-9 shrink-0 rounded-md object-cover transition-transform duration-150 ease-[var(--ease-out-expo)] group-hover:scale-[1.04] group-active:scale-95"
+              class="size-8 shrink-0 rounded-md object-cover transition-transform duration-150 ease-[var(--ease-out-expo)] group-hover:scale-[1.04] group-active:scale-95"
             />
-            <span aria-hidden="true" class="shrink-0 bg-border" style="width:1px;height:1.5rem;"></span>
-            ${renderInstitutionLogos("size-9")}
+            <span aria-hidden="true" class="shrink-0 bg-border" style="width:1px;height:1.35rem;"></span>
+            ${renderInstitutionLogos("size-8")}
           </span>
           <span class="flex min-w-0 flex-col">
             <span class="truncate font-heading text-[0.9375rem] leading-tight font-semibold text-foreground">${escapeHtml(siteConfig.shortName)}</span>
-            <span class="truncate text-xs text-muted-foreground">${escapeHtml(siteConfig.collegeName)}</span>
+            <span class="hidden truncate text-xs text-muted-foreground sm:inline">${escapeHtml(siteConfig.collegeName)}</span>
           </span>
         </a>
 
@@ -1137,24 +1137,26 @@
       <div id="drawer-backdrop" class="drawer-backdrop fixed inset-0 z-50 bg-foreground/30 backdrop-blur-xs" aria-hidden="true"></div>
       <aside id="mobile-drawer" role="dialog" aria-modal="true" aria-label="Mobile navigation" aria-hidden="true" class="mobile-drawer fixed inset-y-0 right-0 z-50 flex w-[min(19rem,86vw)] flex-col justify-between gap-4 overflow-y-auto overscroll-contain border-l border-border bg-card px-5 shadow-lg">
         <div class="flex flex-col gap-4">
-          <div class="flex items-start justify-between gap-3">
-            <div class="flex min-w-0 items-center gap-2">
-              <img
-                src="images/iedc-logo-mark.png"
-                alt=""
-                aria-hidden="true"
-                class="size-8 shrink-0 rounded-md object-cover"
-              />
-              <span aria-hidden="true" class="shrink-0 bg-border" style="width:1px;height:1.25rem;"></span>
-              ${renderInstitutionLogos("size-8")}
-              <div class="min-w-0">
-                <div class="truncate font-heading text-[0.9375rem] font-semibold">${escapeHtml(siteConfig.shortName)}</div>
-                <div class="truncate text-xs text-muted-foreground">${escapeHtml(siteConfig.collegeName)}</div>
+          <div class="flex flex-col gap-2">
+            <div class="flex items-center justify-between gap-3">
+              <div class="flex min-w-0 items-center gap-2">
+                <img
+                  src="images/iedc-logo-mark.png"
+                  alt=""
+                  aria-hidden="true"
+                  class="size-8 shrink-0 rounded-md object-cover"
+                />
+                <span aria-hidden="true" class="shrink-0 bg-border" style="width:1px;height:1.25rem;"></span>
+                ${renderInstitutionLogos("size-8")}
               </div>
+              <button type="button" id="mobile-menu-close" aria-label="Close navigation menu" class="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-md border border-border bg-background text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
+                ${ICONS.x("size-4")}
+              </button>
             </div>
-            <button type="button" id="mobile-menu-close" aria-label="Close navigation menu" class="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-md border border-border bg-background text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
-              ${ICONS.x("size-4")}
-            </button>
+            <div class="min-w-0">
+              <div class="truncate font-heading text-[0.9375rem] font-semibold">${escapeHtml(siteConfig.shortName)}</div>
+              <div class="truncate text-xs text-muted-foreground">${escapeHtml(siteConfig.collegeName)}</div>
+            </div>
           </div>
 
           <button type="button" id="drawer-cmd-trigger" class="inline-flex h-10 w-full cursor-pointer items-center justify-between gap-2 rounded-md border border-border bg-background px-3 text-xs text-muted-foreground transition-colors hover:border-input hover:text-foreground">
