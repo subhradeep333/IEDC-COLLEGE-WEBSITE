@@ -27,10 +27,10 @@
   });
 
   const DEV_IMAGES = {
-    "shouri-chakraborty": "images/projects/stm32-cnc-pcb-mill.jpg",
-    "subhradeep-roy-chowdhury": "images/projects/autonomous-warehouse-rover.jpg",
-    "parthiba-mandal": "images/projects/artix7-fpga-dsp-analyzer.jpg",
-    "iedc-contributor-04": "images/projects/vision-sorting-arm.jpg",
+    "shouri-chakraborty": "images/developers/dev-01.jpg",
+    "subhradeep-roy-chowdhury": "images/developers/dev-02.jpg",
+    "parthiba-mandal": "images/developers/dev-03.jpg",
+    "iedc-contributor-04": "images/developers/dev-04.jpg",
   };
 
   const SOCIAL_ICONS = {
