@@ -103,6 +103,9 @@
     collegeName: "Institute of Engineering and Management",
     collegeShortName: "IEM",
     collegeLogo: "images/college-logo.png",
+    universityName: "University of Engineering & Management",
+    universityShortName: "UEM",
+    universityLogo: "images/university-logo.png",
     shortName: "IEDC Hardware Lab",
     heroStatement: "We design, solder, and field-test student hardware on campus.",
     heroSubhead:

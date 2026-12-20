@@ -890,11 +890,10 @@
     header.style.setProperty("--scroll-progress", progress.toFixed(4));
   }
 
-  function renderCollegeLogoSlot(sizeClass, { isFooter = false } = {}) {
-    const { siteConfig } = window.IEDC;
-    const logoPath = safeImageUrl(siteConfig.collegeLogo || "");
-    const monogram = escapeHtml(siteConfig.collegeShortName || "IEM");
-    const collegeTitle = escapeHtml(siteConfig.collegeName || "College");
+  function renderLogoBadge({ logoPath, title, monogram, sizeClass, isFooter = false }) {
+    const safeLogo = safeImageUrl(logoPath || "");
+    const safeMonogram = escapeHtml(monogram || "");
+    const safeTitle = escapeHtml(title || "");
     const isSmall = sizeClass === "size-8";
     const heightCss = isFooter ? "2.75rem" : isSmall ? "2rem" : "2.25rem";
     const padCss = isFooter ? "3px 6px" : "2px 5px";
@@ -902,17 +901,17 @@
       ? "display:none;min-width:2.75rem;height:2.75rem;padding:0 0.5rem;font-size:0.75rem;letter-spacing:0.08em;"
       : "display:none;font-size:0.625rem;letter-spacing:0.06em;";
     const imgStyle = `height:${heightCss};width:auto;background:#ffffff;padding:${padCss};`;
-    const fallbackMarkup = `<span data-college-logo-fallback class="inline-flex ${sizeClass} shrink-0 items-center justify-center rounded-md border border-dashed border-border bg-card font-mono font-semibold text-muted-foreground" style="${fallbackStyle}" title="${collegeTitle} logo slot">${monogram}</span>`;
+    const fallbackMarkup = `<span data-college-logo-fallback class="inline-flex ${sizeClass} shrink-0 items-center justify-center rounded-md border border-dashed border-border bg-card font-mono font-semibold text-muted-foreground" style="${fallbackStyle}" title="${safeTitle} logo slot">${safeMonogram}</span>`;
 
-    if (!logoPath) {
+    if (!safeLogo) {
       return fallbackMarkup.replace("display:none;", "");
     }
 
     return `
       <span class="inline-flex shrink-0 items-center">
         <img
-          src="${escapeHtml(logoPath)}"
-          alt="${collegeTitle} logo"
+          src="${escapeHtml(safeLogo)}"
+          alt="${safeTitle} logo"
           class="shrink-0 rounded-md border border-border object-contain"
           style="${imgStyle}"
           onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='inline-flex';"
@@ -920,6 +919,25 @@
         ${fallbackMarkup}
       </span>
     `;
+  }
+
+  function renderInstitutionLogos(sizeClass, { isFooter = false } = {}) {
+    const { siteConfig } = window.IEDC;
+    const collegeBadge = renderLogoBadge({
+      logoPath: siteConfig.collegeLogo,
+      title: siteConfig.collegeName,
+      monogram: siteConfig.collegeShortName || "IEM",
+      sizeClass,
+      isFooter,
+    });
+    const universityBadge = renderLogoBadge({
+      logoPath: siteConfig.universityLogo,
+      title: siteConfig.universityName,
+      monogram: siteConfig.universityShortName || "UEM",
+      sizeClass,
+      isFooter,
+    });
+    return `<span class="inline-flex shrink-0 items-center gap-2">${collegeBadge}${universityBadge}</span>`;
   }
 
   function renderHeader(activeKey) {
@@ -1059,7 +1077,7 @@
               class="size-9 shrink-0 rounded-md object-cover transition-transform duration-150 ease-[var(--ease-out-expo)] group-hover:scale-[1.04] group-active:scale-95"
             />
             <span aria-hidden="true" class="shrink-0 bg-border" style="width:1px;height:1.5rem;"></span>
-            ${renderCollegeLogoSlot("size-9")}
+            ${renderInstitutionLogos("size-9")}
           </span>
           <span class="flex min-w-0 flex-col">
             <span class="truncate font-heading text-[0.9375rem] leading-tight font-semibold text-foreground">${escapeHtml(siteConfig.shortName)}</span>
@@ -1128,7 +1146,7 @@
                 class="size-8 shrink-0 rounded-md object-cover"
               />
               <span aria-hidden="true" class="shrink-0 bg-border" style="width:1px;height:1.25rem;"></span>
-              ${renderCollegeLogoSlot("size-8")}
+              ${renderInstitutionLogos("size-8")}
               <div class="min-w-0">
                 <div class="truncate font-heading text-[0.9375rem] font-semibold">${escapeHtml(siteConfig.shortName)}</div>
                 <div class="truncate text-xs text-muted-foreground">${escapeHtml(siteConfig.collegeName)}</div>
@@ -1391,7 +1409,7 @@
                   style="width: auto;"
                 />
                 <span aria-hidden="true" class="shrink-0 bg-border" style="width:1px;height:2rem;"></span>
-                ${renderCollegeLogoSlot("h-11", { isFooter: true })}
+                ${renderInstitutionLogos("h-11", { isFooter: true })}
                 <div class="min-w-0">
                   <p class="font-heading text-lg leading-tight font-bold tracking-tight text-foreground">${escapeHtml(siteConfig.shortName)}</p>
                   <p class="font-mono text-[0.6875rem] tracking-wider uppercase text-lab">${escapeHtml(siteConfig.collegeName)}</p>
