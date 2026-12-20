@@ -1228,10 +1228,16 @@
     });
 
     root.querySelectorAll("[data-del-proj]").forEach((btn) => {
-      btn.addEventListener("click", () => {
+      btn.addEventListener("click", async () => {
         const slug = btn.getAttribute("data-del-proj") || "";
-        auth.deleteSubmittedBuild(slug);
-        state.actionMsg = `Deleted submitted project ${slug}.`;
+        const res = await auth.deleteSubmittedBuild(slug);
+        if (res && res.ok === false) {
+          state.actionMsg = "";
+          state.errorMsg = res.error || "Unable to delete project from Firestore.";
+        } else {
+          state.errorMsg = "";
+          state.actionMsg = `Deleted submitted project ${slug}.`;
+        }
         render();
       });
     });

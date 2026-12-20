@@ -3163,25 +3163,30 @@
     return { ok: true, project: nextBuild };
   }
 
-  function deleteSubmittedBuild(slug) {
-    commit((prev) =>
-      Object.assign({}, prev, {
-        submittedBuilds: prev.submittedBuilds.filter((b) => b.slug !== slug),
-      })
-    );
+  async function deleteSubmittedBuild(slug) {
     const authUid =
       cloudConfigured &&
       fbServices &&
       fbServices.auth &&
       fbServices.auth.currentUser &&
       fbServices.auth.currentUser.uid;
-    if (authUid && fbServices.deleteDoc && fbServices.doc && fbServices.db) {
-      fbServices
-        .deleteDoc(fbServices.doc(fbServices.db, "projects", slug))
-        .catch(() => {
-          // Ignore delete error if offline or already deleted
-        });
+    if (cloudConfigured && authUid && fbServices.deleteDoc && fbServices.doc && fbServices.db) {
+      try {
+        await fbServices.deleteDoc(fbServices.doc(fbServices.db, "projects", slug));
+      } catch (err) {
+        return {
+          ok: false,
+          error: formatFirebaseError(err, "Unable to delete project from Firestore."),
+        };
+      }
+      cloudProjects = cloudProjects.filter((b) => b.slug !== slug);
     }
+    commit((prev) =>
+      Object.assign({}, prev, {
+        submittedBuilds: prev.submittedBuilds.filter((b) => b.slug !== slug),
+      })
+    );
+    return { ok: true };
   }
 
   async function addBenchBooking(input) {
