@@ -235,6 +235,67 @@
     return map[code] || (err && err.message) || fallbackMsg || "Request failed.";
   }
 
+  const FIRESTORE_PROJECT_ALLOWED_KEYS = [
+    "slug",
+    "trackingId",
+    "trackingStatus",
+    "projectType",
+    "title",
+    "tagline",
+    "domain",
+    "year",
+    "semester",
+    "status",
+    "primaryPlatform",
+    "coverImage",
+    "galleryImages",
+    "problemStatement",
+    "architectureSummary",
+    "lessonsLearned",
+    "keySpecs",
+    "bom",
+    "team",
+    "taggedMemberUids",
+    "mentor",
+    "links",
+    "authorUid",
+    "authorName",
+    "createdAt",
+    "updatedAt",
+    "product",
+    "academicReview",
+  ];
+
+  function sanitizeProjectForFirestore(proj, fallbackUid) {
+    const raw = JSON.parse(JSON.stringify(proj || {}));
+    const clean = {};
+    FIRESTORE_PROJECT_ALLOWED_KEYS.forEach((k) => {
+      if (raw[k] !== undefined) clean[k] = raw[k];
+    });
+    if (!clean.authorUid || clean.authorUid === "guest-session") {
+      if (fallbackUid) clean.authorUid = String(fallbackUid).slice(0, 128);
+    }
+    clean.year = clampInt(clean.year, 2020, 2040, 2026);
+    if (clean.projectType === "commercial") {
+      delete clean.academicReview;
+    } else {
+      clean.projectType = "normal";
+      delete clean.product;
+    }
+    if (Array.isArray(clean.team)) {
+      const teamAllowed = ["name", "role", "department", "batchYear", "githubUrl", "uid"];
+      clean.team = clean.team.slice(0, 10).map((m) => {
+        const entry = {};
+        teamAllowed.forEach((tk) => {
+          if (m && m[tk] !== undefined) entry[tk] = m[tk];
+        });
+        entry.batchYear = clampInt(entry.batchYear, 2020, 2040, 2026);
+        return entry;
+      });
+    }
+    return clean;
+  }
+
   function clearCloudListeners() {
     if (unsubUserDoc) {
       unsubUserDoc();
@@ -907,13 +968,7 @@
               );
               for (const b of pending) {
                 try {
-                  const payload = Object.assign({}, b, {
-                    authorUid: firebaseUser.uid,
-                  });
-                  delete payload.authorEmail;
-                  delete payload.cloudSynced;
-                  delete payload.cloudError;
-                  delete payload.cloudPromise;
+                  const payload = sanitizeProjectForFirestore(b, firebaseUser.uid);
                   await fbServices.setDoc(
                     fbServices.doc(fbServices.db, "projects", b.slug),
                     payload
@@ -2899,17 +2954,7 @@
             project.cloudError = "Sign in to sync this submission to other devices.";
             return { ok: false, error: project.cloudError };
           }
-          const firestoreProject = JSON.parse(
-            JSON.stringify(
-              Object.assign({}, project, {
-                authorUid: authUid,
-              })
-            )
-          );
-          delete firestoreProject.authorEmail;
-          delete firestoreProject.cloudSynced;
-          delete firestoreProject.cloudError;
-          delete firestoreProject.cloudPromise;
+          const firestoreProject = sanitizeProjectForFirestore(project, authUid);
           await fbServices.setDoc(
             fbServices.doc(fbServices.db, "projects", project.slug),
             firestoreProject
@@ -3604,6 +3649,9 @@
   }
 
   async function adminUpdateProject(slug, patch) {
+    if (cloudConfigured) {
+      await readyPromise;
+    }
     const actor = getUser();
     if (!isDeveloperAdmin(actor)) {
       return { ok: false, error: "Developer Admin access required." };
@@ -3684,20 +3732,19 @@
       }
       nextProj.updatedAt = new Date().toISOString();
 
-      if (cloudConfigured && fbServices && fbServices.setDoc) {
+      if (cloudConfigured) {
+        if (!fbServices || !fbServices.setDoc) {
+          return {
+            ok: false,
+            error: cloudInitError || "Firebase SDK not ready. Please try again.",
+          };
+        }
         try {
-          const fsPayload = JSON.parse(JSON.stringify(nextProj));
-          delete fsPayload.authorEmail;
-          delete fsPayload.cloudSynced;
-          delete fsPayload.cloudError;
-          delete fsPayload.cloudPromise;
-          if (!fsPayload.authorUid || fsPayload.authorUid === "guest-session") {
-            const authUid =
-              fbServices.auth &&
-              fbServices.auth.currentUser &&
-              fbServices.auth.currentUser.uid;
-            if (authUid) fsPayload.authorUid = authUid;
-          }
+          const authUid =
+            fbServices.auth &&
+            fbServices.auth.currentUser &&
+            fbServices.auth.currentUser.uid;
+          const fsPayload = sanitizeProjectForFirestore(nextProj, authUid);
           await fbServices.setDoc(
             fbServices.doc(fbServices.db, "projects", cleanSlug),
             fsPayload
