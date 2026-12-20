@@ -152,7 +152,7 @@
         id: "layer-data",
         code: "SYS-02",
         title: "Hardware Catalog & BOM Inspector",
-        href: "index.html#archive",
+        href: "index.html#works",
         pageLabel: "project.html",
         summary:
           "Structured hardware specs, subsystem callouts, fullscreen image inspection, and copy-ready Markdown Bill of Materials tables.",

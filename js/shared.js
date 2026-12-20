@@ -453,7 +453,6 @@
 
   function renderProjectCardHtml(project, options) {
     const opts = options || {};
-    const builderLabel = project.team.length === 1 ? "builder" : "builders";
     const isCommercial = project.projectType === "commercial" && project.product;
     const formatPrice =
       window.IEDC && typeof window.IEDC.formatPriceInr === "function"

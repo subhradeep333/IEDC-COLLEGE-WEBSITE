@@ -550,8 +550,8 @@
 
   function renderOpsTab() {
     return `
-      <div class="grid gap-6 lg:grid-cols-12">
-        <section class="rounded-2xl border border-border bg-card p-6 lg:col-span-12 space-y-4">
+      <div class="space-y-6">
+        <section class="rounded-2xl border border-border bg-card p-6 space-y-4">
           <h2 class="border-b border-border pb-3 font-heading text-lg font-semibold">Commercial Product Orders (${state.orders.length})</h2>
           ${
             state.orders.length === 0
