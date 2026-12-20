@@ -197,6 +197,10 @@
     const facultyCount = state.users.filter((u) => u.accountType === "faculty").length;
     const adminCount = state.users.filter((u) => u.developerAdmin || (auth.DEVELOPER_ADMIN_EMAILS || []).includes(String(u.email || "").toLowerCase())).length;
 
+    const pendingProjCount = allProjects.filter(
+      (p) => (p.trackingStatus || "Pending Review") === "Pending Review"
+    ).length;
+
     return `
       <div class="grid gap-6 lg:grid-cols-12">
         <section class="rounded-2xl border border-border bg-card p-6 lg:col-span-7 space-y-5">
@@ -225,7 +229,7 @@
             <div class="rounded-xl border border-border bg-background p-4">
               <dt class="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">Portfolio &amp; Marketplace</dt>
               <dd class="mt-1 font-heading text-base font-semibold text-foreground">${allProjects.length} Active (${commercialCount} Commercial)</dd>
-              <p class="mt-1 font-mono text-[11px] text-muted-foreground">${submittedCount} student submitted · ${hiddenCount} hidden</p>
+              <p class="mt-1 font-mono text-[11px] text-muted-foreground">${pendingProjCount} pending review · ${submittedCount} submitted · ${hiddenCount} hidden</p>
             </div>
             <div class="rounded-xl border border-border bg-background p-4">
               <dt class="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">Accounts &amp; Authority</dt>
@@ -690,6 +694,10 @@
     const bays = Array.isArray(siteConfig.labBays) ? siteConfig.labBays : [];
     const bayOverrides = settings.labBayStatuses || {};
 
+    const pendingProjCount = allProjects.filter(
+      (p) => (p.trackingStatus || "Pending Review") === "Pending Review"
+    ).length;
+
     return `
       <div class="grid gap-6 lg:grid-cols-12">
         <section class="rounded-2xl border border-border bg-card p-6 lg:col-span-7 space-y-5">
@@ -817,11 +825,21 @@
     const settings = auth.getSiteSettings();
     const allProjects = auth.getAllProjects({ includeHidden: true, includeUnapproved: true });
 
+    const pendingProjCount = allProjects.filter(
+      (p) => (p.trackingStatus || "Pending Review") === "Pending Review"
+    ).length;
+
     const tabDefs = [
       { id: "overview", label: "Overview" },
       { id: "reviews", label: `Student ID Reviews (${state.pendingStudents.length})` },
       { id: "users", label: `Users & Faculty (${state.users.length})` },
-      { id: "projects", label: `Projects & Products (${allProjects.length})` },
+      {
+        id: "projects",
+        label:
+          pendingProjCount > 0
+            ? `Projects & Products (${allProjects.length} · ${pendingProjCount} Pending)`
+            : `Projects & Products (${allProjects.length})`,
+      },
       { id: "ops", label: `Orders (${state.orders.length})` },
       { id: "settings", label: "Site Controls" },
     ];
