@@ -3692,6 +3692,7 @@
           const fsPayload = Object.assign({}, nextProj);
           delete fsPayload.authorEmail;
           delete fsPayload.cloudSynced;
+          delete fsPayload.cloudError;
           delete fsPayload.cloudPromise;
           await fbServices.setDoc(
             fbServices.doc(fbServices.db, "projects", cleanSlug),
