@@ -272,15 +272,13 @@
     FIRESTORE_PROJECT_ALLOWED_KEYS.forEach((k) => {
       if (raw[k] !== undefined) clean[k] = raw[k];
     });
-    if (
-      fallbackUid &&
-      (!clean.authorUid ||
-        clean.authorUid === "guest-session" ||
-        String(clean.authorUid).startsWith("member-"))
-    ) {
-      clean.authorUid = String(fallbackUid).slice(0, 128);
+    if (fallbackUid) {
+      clean.authorUid = String(fallbackUid).trim().slice(0, 128);
     }
     clean.year = clampInt(clean.year, 2020, 2040, 2026);
+    clean.semester = String(clean.semester || "").trim().slice(0, 40) || "S6 · IEDC";
+    clean.mentor = String(clean.mentor || "").trim().slice(0, 120) || "IEDC Bench Review Queue";
+    clean.authorName = String(clean.authorName || "").trim().slice(0, 100) || "Student Builder";
     clean.lessonsLearned =
       typeof clean.lessonsLearned === "string"
         ? clean.lessonsLearned.slice(0, 2000)
@@ -391,9 +389,15 @@
         teamAllowed.forEach((tk) => {
           if (m && m[tk] !== undefined) entry[tk] = m[tk];
         });
+        entry.name = String(entry.name || "").trim().slice(0, 100) || "Student Builder";
+        entry.role = String(entry.role || "").trim().slice(0, 100) || "Builder";
+        entry.department = String(entry.department || "").trim().slice(0, 120) || "ECE";
         if (entry.githubUrl !== undefined) {
           const gh = String(entry.githubUrl || "").trim().slice(0, 200);
           entry.githubUrl = /^https?:\/\/[^\s\\]+$/i.test(gh) ? gh : "";
+        }
+        if (entry.uid !== undefined) {
+          entry.uid = String(entry.uid || "").trim().slice(0, 128);
         }
         entry.batchYear = clampInt(entry.batchYear, 2020, 2040, 2026);
         return entry;
@@ -3092,6 +3096,11 @@
           );
           return { ok: true };
         } catch (err) {
+          console.error("[IEDCAuth] Failed to save project to Firestore:", err, {
+            slug: project.slug,
+            authUid,
+            authorUid: project.authorUid,
+          });
           project.cloudError = formatFirebaseError(
             err,
             "Unable to save project to Firebase database."
