@@ -329,7 +329,7 @@
               ? 1
               : 0.4;
         return `
-          <a href="lab.html#inventory" class="group block rounded-lg border border-transparent p-2 -mx-2 transition-colors hover:border-border hover:bg-background">
+          <a href="lab.html" class="group block rounded-lg border border-transparent p-2 -mx-2 transition-colors hover:border-border hover:bg-background">
             <div class="flex items-center justify-between gap-2 text-xs">
               <span class="font-medium text-muted-foreground transition-colors group-hover:text-foreground">${escapeHtml(bay.shortLabel || bay.title)}</span>
               <span class="font-mono font-semibold tabular-nums ${isAvailable ? "text-foreground" : "text-copper"}">${escapeHtml(countLabel)}</span>
@@ -356,8 +356,8 @@
           ${rowsHtml}
         </div>
 
-        <a href="lab.html#equipment" class="mt-1 inline-flex items-center justify-between border-t border-border pt-3 font-mono text-[0.6875rem] font-medium text-lab hover:underline">
-          <span>${catalog.length > 0 ? `Explore ${catalog.length} lab instruments` : "Open Lab &amp; Equipment"}</span>
+        <a href="lab.html#submit" class="mt-1 inline-flex items-center justify-between border-t border-border pt-3 font-mono text-[0.6875rem] font-medium text-lab hover:underline">
+          <span>Open Lab &amp; Submit Build</span>
           ${ICONS.arrowRight("size-3.5")}
         </a>
       </section>
@@ -540,45 +540,7 @@
               }
             </section>
 
-            <!-- Card 2: Borrowed Lab Gear & Component Requests -->
-            <section aria-labelledby="heading-gear" class="studio-surface-card rounded-xl border border-border bg-card p-6 flex flex-col gap-5">
-              <header class="flex flex-wrap items-center justify-between gap-3">
-                <div class="flex items-center gap-2.5">
-                  ${ICONS.cpu("size-4.5 text-lab")}
-                  <h2 id="heading-gear" class="font-heading text-lg font-bold text-foreground">Borrowed Lab Gear &amp; Component Requests (${componentRequests.length})</h2>
-                </div>
-                <a href="lab.html#inventory" class="font-mono text-xs font-medium text-lab hover:underline">Locker B Inventory &rarr;</a>
-              </header>
-
-              <div class="rounded-lg border border-border bg-background/80 p-4 flex flex-col gap-3">
-                ${
-                  componentRequests.length === 0
-                    ? `<p class="text-xs text-muted-foreground">No components or test leads checked out. Request microcontrollers, sensors, or analyzers from the Lab Inventory.</p>`
-                    : `
-                  <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    ${componentRequests
-                      .slice(0, 4)
-                      .map(
-                        (req) => `
-                      <div class="flex items-center justify-between gap-3 rounded-md border border-border bg-card px-3.5 py-2.5">
-                        <div class="min-w-0">
-                          <p class="truncate text-xs font-semibold text-foreground">${escapeHtml(req.componentName)}</p>
-                          <p class="truncate font-mono text-[0.6875rem] tabular-nums text-muted-foreground">${escapeHtml(req.projectTitle)} · Qty ${escapeHtml(String(req.quantity))}</p>
-                        </div>
-                        <span class="shrink-0 font-mono text-[0.6875rem] font-medium tabular-nums ${req.status === "Approved" ? "text-lab" : "text-copper"}">
-                          ${req.returnDate ? `Due ${escapeHtml(req.returnDate)}` : escapeHtml(req.status || "Pending")}
-                        </span>
-                      </div>
-                    `
-                      )
-                      .join("")}
-                  </div>
-                `
-                }
-              </div>
-            </section>
-
-            <!-- Card 3: Bookmarked Reference Builds -->
+            <!-- Card 2: Bookmarked Reference Builds -->
             <section aria-labelledby="heading-bookmarks" class="studio-surface-card rounded-xl border border-border bg-card p-6 flex flex-col gap-4">
               <header class="flex flex-wrap items-center justify-between gap-3">
                 <div class="flex items-center gap-2.5">
@@ -1141,7 +1103,6 @@
                       <span class="truncate font-mono text-[0.6875rem] text-muted-foreground">${escapeHtml(p.primaryPlatform)}</span>
                       <div class="flex shrink-0 items-center gap-1.5">
                         <button type="button" data-unsave-slug="${escapeHtml(p.slug)}" class="inline-flex h-7 cursor-pointer items-center rounded-sm border border-border px-2 text-xs text-muted-foreground hover:text-destructive">Remove</button>
-                        <a href="lab.html#inventory" class="inline-flex h-7 items-center rounded-sm border border-border px-2 text-xs font-medium text-foreground hover:bg-muted">Inventory</a>
                         <a href="project.html?slug=${encodeURIComponent(p.slug)}" class="inline-flex h-7 items-center rounded-sm bg-lab px-2.5 text-xs font-medium text-white hover:bg-lab/90">Inspect</a>
                       </div>
                     </div>
@@ -1331,17 +1292,16 @@
             </p>
           </button>
 
-          <a href="lab.html#inventory" class="studio-surface-card profile-metric-card flex h-full flex-col justify-between gap-3 rounded-xl border border-border bg-card p-5 text-left">
+          <a href="lab.html#submit" class="studio-surface-card profile-metric-card flex h-full flex-col justify-between gap-3 rounded-xl border border-border bg-card p-5 text-left">
             <div class="flex items-center justify-between gap-2">
-              <span class="font-medium text-xs text-muted-foreground">Checked-Out Lab Gear</span>
+              <span class="font-medium text-xs text-muted-foreground">Lab &amp; Build Portal</span>
               ${ICONS.wrench("size-4 text-lab")}
             </div>
             <div class="flex items-baseline gap-2">
-              <span data-wb-counter="${componentRequests.length}" class="font-heading text-2xl font-bold tabular-nums text-foreground">${componentRequests.length}</span>
-              <span class="text-xs text-muted-foreground">${componentRequests.length === 1 ? "requested item" : "instruments / parts"}</span>
+              <span class="font-heading text-2xl font-bold tabular-nums text-foreground">Lab OS</span>
             </div>
             <p class="truncate font-mono text-xs tabular-nums text-muted-foreground">
-              ${nextReq ? (nextReq.returnDate ? `Due ${escapeHtml(nextReq.returnDate)}` : `${escapeHtml(nextReq.status || "Pending")} · Locker B`) : "Request parts at Locker B"}
+              Submit &amp; manage student builds
             </p>
           </a>
 

@@ -217,13 +217,6 @@
         <div class="flex flex-col items-start gap-2 lg:items-end">
           <div class="flex flex-wrap items-center gap-2">
             ${saveButtonHtml(project.slug, project.title, true)}
-            <a
-              href="lab.html#inventory"
-              class="inline-flex min-h-[34px] items-center gap-1.5 rounded-sm border border-border bg-card px-2.5 py-1 text-xs font-medium text-foreground shadow-2xs transition-colors hover:border-lab/40 hover:text-lab"
-            >
-              ${ICONS.wrench("size-3.5")}
-              <span>Lab Inventory</span>
-            </a>
             <button
               type="button"
               id="copy-dossier-link"

@@ -1162,26 +1162,6 @@
         }
 
         try {
-          unsubInventory = fsMod.onSnapshot(
-            fsMod.collection(db, "inventory"),
-            (snapshot) => {
-              const nextMap = {};
-              snapshot.forEach((docSnap) => {
-                nextMap[docSnap.id] = Object.assign({ id: docSnap.id }, docSnap.data());
-              });
-              cloudInventory = nextMap;
-              snapshotDelivered.inventory = true;
-              notify();
-            },
-            () => {
-              // Ignore if inventory rules are pending deploy
-            }
-          );
-        } catch {
-          // Ignore inventory listener error
-        }
-
-        try {
           if (typeof authMod.getRedirectResult === "function") {
             authMod.getRedirectResult(auth).catch(() => {});
           }
@@ -2795,6 +2775,34 @@
     const extraGalleryInput = Array.isArray(input.galleryImages)
       ? input.galleryImages
       : [];
+    const productGalleryInput =
+      input.projectType === "commercial" && Array.isArray(input.productGalleryImages)
+        ? input.productGalleryImages
+        : [];
+    const productExtraList = [];
+    if (
+      input.projectType === "commercial" &&
+      input.productCoverImage &&
+      String(input.productCoverImage).trim() &&
+      String(input.productCoverImage).trim() !== coverImage
+    ) {
+      productExtraList.push({
+        src: String(input.productCoverImage).trim(),
+        caption:
+          (input.productCoverCaption && String(input.productCoverCaption).trim().slice(0, 200)) ||
+          `${String(input.productTitle || titleStr).trim()} — product photograph`,
+      });
+    }
+    productGalleryInput.forEach((g, idx) => {
+      if (g && typeof g.src === "string" && g.src.trim()) {
+        productExtraList.push({
+          src: String(g.src).trim(),
+          caption:
+            (g.caption && String(g.caption).trim().slice(0, 200)) ||
+            `${String(input.productTitle || titleStr).trim()} — product view ${idx + 2}`,
+        });
+      }
+    });
     const normalizedGallery = [
       {
         src: coverImage,
@@ -2811,6 +2819,7 @@
             (g.caption && String(g.caption).trim().slice(0, 200)) ||
             `${titleStr} — prototype view ${idx + 2}`,
         })),
+      ...productExtraList,
     ].slice(0, 4);
     const builder = getUser() || {};
     const currentCount = getSubmittedBuilds().length;
@@ -3005,7 +3014,7 @@
         .slice(0, 5);
       project.product = {
         sku: productSku.slice(0, 60),
-        productTitle: String(input.title || "").trim().slice(0, 160),
+        productTitle: String(input.productTitle || input.title || "").trim().slice(0, 160),
         priceInr,
         unitLabel: (String(input.unitLabel || "").trim() || (priceInr > 0 ? "per unit" : "on request")).slice(0, 60),
         stockCount,

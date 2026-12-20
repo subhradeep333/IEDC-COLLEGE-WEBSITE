@@ -4,10 +4,10 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#f7f7f5" />
-    <title>IEDC Lab OS — Makerspace, Equipment &amp; Build Portal | IEDC Hardware Lab</title>
+    <title>IEDC Lab OS — Makerspace &amp; Build Portal | IEDC Hardware Lab</title>
     <meta
       name="description"
-      content="Explore IEDC Hardware Lab equipment bays, component stock inventory, safety certifications, and the multi-step student build portal."
+      content="Explore IEDC Hardware Lab makerspace bays, safety certifications, and the multi-step student build portal."
     />
     <link rel="icon" type="image/png" href="images/iedc-logo-mark.png" />
     <link rel="stylesheet" href="css/styles.css" />
@@ -53,7 +53,7 @@
             </div>
 
             <p class="max-w-lg text-sm leading-relaxed text-muted-foreground">
-              Access calibrated prototyping equipment, check live stock components, and publish verified builds to the campus hardware archive.
+              Access calibrated prototyping equipment, review lab safety certifications, and publish verified builds to the campus hardware archive.
             </p>
 
             <div class="hero-cta-row">
@@ -64,10 +64,10 @@
                 <span>Submit Your Build</span>
               </a>
               <a
-                href="#equipment"
+                href="#safety"
                 class="inline-flex min-h-10 items-center px-2 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
               >
-                Equipment Directory &darr;
+                Safety &amp; Protocols &darr;
               </a>
             </div>
 
@@ -130,76 +130,12 @@
         </div>
       </section>
 
-      <!-- 02. Explore the Makerspace: Filterable Equipment Directory + Workflow -->
-      <section id="equipment" class="mx-auto flex w-full max-w-328 flex-col gap-8 section-shell">
-        <div class="flex flex-col justify-between gap-4 md:flex-row md:items-end">
-          <div>
-            <p class="font-mono text-[0.6875rem] tracking-[0.14em] uppercase text-lab">Explore the Makerspace · Directory</p>
-            <h2 class="mt-1.5 font-heading text-[clamp(1.65rem,2.8vw,2.35rem)] leading-tight font-bold">
-              Equipment &amp; Instrumentation
-            </h2>
-          </div>
-          <p class="max-w-lg text-[0.9375rem] text-muted-foreground">
-            Inspect calibrated bench instruments, fabrication tolerances, safety notes, and operating instructions before reserving a session.
-          </p>
-        </div>
-
-        <!-- Equipment Filters -->
-        <div class="flex flex-col gap-3 rounded-xl border border-border bg-card p-3.5 shadow-2xs sm:flex-row sm:items-center sm:justify-between">
-          <div id="equipment-cat-tabs" role="tablist" aria-label="Equipment categories" class="flex flex-wrap gap-1.5"></div>
-          <div class="flex flex-wrap items-center gap-2">
-            <select id="equipment-status-filter" aria-label="Filter by availability" class="h-9 rounded-md border border-input bg-background px-2.5 font-mono text-xs text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring">
-              <option value="All">All Statuses</option>
-              <option value="Available">Available</option>
-              <option value="Training Required">Training Required</option>
-              <option value="Pending Approval">Pending Approval</option>
-            </select>
-            <input
-              id="equipment-search"
-              type="search"
-              placeholder="Search Rigol, Hakko, Bambu…"
-              aria-label="Search lab equipment"
-              class="h-9 w-full rounded-md border border-input bg-background px-3 text-xs text-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring sm:w-52"
-            />
-          </div>
-        </div>
-
-        <div id="equipment-directory-grid" class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3"></div>
-        <div id="lab-pipeline-steps" class="pt-2"></div>
+      <!-- 02. Prototyping Pipeline -->
+      <section class="mx-auto flex w-full max-w-328 flex-col gap-6 section-shell">
+        <div id="lab-pipeline-steps"></div>
       </section>
 
-      <!-- 03. Component Inventory & Part Requests -->
-      <section id="inventory" class="border-y border-border bg-card">
-        <div class="mx-auto flex w-full max-w-328 flex-col gap-7 section-shell">
-          <div class="flex flex-col justify-between gap-4 md:flex-row md:items-end">
-            <div>
-              <p class="font-mono text-[0.6875rem] tracking-[0.14em] uppercase text-copper">Campus Parts Ledger</p>
-              <h2 class="mt-1.5 font-heading text-[clamp(1.65rem,2.6vw,2.2rem)] leading-tight font-bold">
-                Component Inventory
-              </h2>
-            </div>
-            <p class="max-w-lg text-[0.9375rem] text-muted-foreground">
-              Verify live stock quantities across microcontrollers, sensors, motor drivers, and reusable hardware assets before drafting your BOM.
-            </p>
-          </div>
-
-          <div class="flex flex-col gap-3 rounded-xl border border-border bg-background/70 p-3.5 sm:flex-row sm:items-center sm:justify-between">
-            <div id="inventory-cat-tabs" role="tablist" aria-label="Component categories" class="flex flex-wrap gap-1.5"></div>
-            <input
-              id="inventory-search"
-              type="search"
-              placeholder="Search STM32, LiDAR, TMC2209…"
-              aria-label="Search components"
-              class="h-9 w-full rounded-md border border-input bg-card px-3 text-xs text-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring sm:w-56"
-            />
-          </div>
-
-          <div id="component-inventory-mount"></div>
-          <div id="component-requests-mount"></div>
-        </div>
-      </section>
-
-      <!-- 04. Safety & Certification Centre -->
+      <!-- 03. Safety & Certification Centre -->
       <section id="safety" class="border-y border-border bg-card">
         <div class="mx-auto grid w-full max-w-328 gap-8 section-shell lg:grid-cols-12 lg:gap-10">
           <div class="flex flex-col gap-5 lg:col-span-6">
@@ -284,16 +220,6 @@
     <!-- Station Specification Modal -->
     <dialog id="station-detail-dialog" class="lab-dialog m-auto w-[min(42rem,94vw)] overflow-hidden rounded-xl border border-border bg-card p-0 text-foreground shadow-2xl" aria-labelledby="station-modal-title">
       <div id="station-modal-body"></div>
-    </dialog>
-
-    <!-- Equipment Details & Manual Modal -->
-    <dialog id="equipment-detail-dialog" class="lab-dialog m-auto w-[min(46rem,94vw)] overflow-hidden rounded-xl border border-border bg-card p-0 text-foreground shadow-2xl" aria-labelledby="equipment-modal-title">
-      <div id="equipment-modal-body"></div>
-    </dialog>
-
-    <!-- Component Request Modal -->
-    <dialog id="component-request-dialog" class="lab-dialog m-auto w-[min(34rem,94vw)] overflow-hidden rounded-xl border border-border bg-card p-0 text-foreground shadow-2xl" aria-labelledby="comp-req-title">
-      <div id="component-request-body"></div>
     </dialog>
 
     <footer id="site-footer"></footer>

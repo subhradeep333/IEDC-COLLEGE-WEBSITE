@@ -51,8 +51,7 @@
       : reqRole === "developer"
         ? "developer"
         : "student";
-  // TEMPORARILY COMMENTED OUT: email link & OTP verification disabled; use password login directly
-  let authMethod = "password"; // urlParams.get("method") === "password" ? "password" : "email_link";
+  let authMethod = "password";
   let showPassword = false;
   let showRecoveryHint = false;
   let formError = "";
@@ -259,11 +258,6 @@
               </div>
             </div>
 
-            <!-- TEMPORARILY COMMENTED OUT: Email Verification Link & OTP method switcher disabled for now
-            <div class="flex flex-wrap items-center justify-between gap-3">
-              <div class="inline-flex items-center rounded-lg border border-border bg-background p-1" role="group" aria-label="Verification method"> ... </div>
-            </div>
-            -->
             ${
               isDeveloper
                 ? `
@@ -650,11 +644,6 @@
                   : `New ${isFaculty ? "faculty mentor" : "student builder"} joining the lab? <a href="signup.html${roleSuffix}" class="font-medium text-lab underline underline-offset-4 hover:text-foreground">Create a ${isFaculty ? "faculty" : "lab"} account</a>.`
               }
             </span>
-            <!-- TEMPORARILY COMMENTED OUT: 6-Digit OTP UI disabled
-            <a href="verify-otp.html${draft.email ? `?target=${encodeURIComponent(draft.email)}` : ""}" class="font-mono text-[11px] font-medium text-lab underline underline-offset-4 hover:text-foreground">
-              6-Digit OTP UI &rarr;
-            </a>
-            -->
           </div>
         </section>
 

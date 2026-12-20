@@ -502,7 +502,7 @@
     const vh = window.innerHeight || 900;
     const headings = Array.from(
       document.querySelectorAll(
-        "#selected > div:first-child h2, #works > div:first-child h2, #capabilities > div:first-child h2, #people > div:first-child h2, #contact h2, main section h1, #equipment h2, #inventory h2, #safety h2, #submit h2, #anatomy h2, #dna h2, #story h2, #project-detail-root h1, #project-detail-root section h2"
+        "#selected > div:first-child h2, #works > div:first-child h2, #capabilities > div:first-child h2, #people > div:first-child h2, #contact h2, main section h1, #safety h2, #submit h2, #anatomy h2, #dna h2, #story h2, #project-detail-root h1, #project-detail-root section h2"
       )
     ).filter((el) => {
       if (
@@ -564,7 +564,7 @@
     });
 
     revealElements(
-      "#selected > div:first-child > p, #works > div:first-child > p, #capabilities > div:first-child > p, #people > div:first-child > p, #equipment > div:first-child > p, #inventory > div:first-child > p, #safety > div:first-child > p, #submit > div:first-child > p",
+      "#selected > div:first-child > p, #works > div:first-child > p, #capabilities > div:first-child > p, #people > div:first-child > p, #safety > div:first-child > p, #submit > div:first-child > p",
       { batch: true, y: 12, duration: 0.45 }
     );
   }
@@ -615,18 +615,6 @@
       y: 14,
       stagger: 0.045,
       duration: 0.42,
-    });
-
-    revealElements("#equipment-directory-grid > article", {
-      batch: true,
-      y: 12,
-      stagger: 0.04,
-      duration: 0.42,
-    });
-
-    revealElements("#component-inventory-mount", {
-      y: 14,
-      duration: 0.44,
     });
 
     revealElements("#safety-protocols-grid > div", {
@@ -829,7 +817,7 @@
 
     root
       .querySelectorAll(
-        "#projects-grid article, #equipment-directory-grid article, #products-catalog-grid article, #home-capabilities-grid > div, #lab-capabilities-grid > div, #safety-protocols-grid > div, #related-grid article, .profile-metric-card, .profile-interactive-card"
+        "#projects-grid article, #products-catalog-grid article, #home-capabilities-grid > div, #lab-capabilities-grid > div, #safety-protocols-grid > div, #related-grid article, .profile-metric-card, .profile-interactive-card"
       )
       .forEach((el) => {
         bindHoverLift(el, -3.5);

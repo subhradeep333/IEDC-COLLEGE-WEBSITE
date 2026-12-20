@@ -290,707 +290,6 @@
     });
   }
 
-  // 2. Explore the Makerspace — Equipment Directory
-  const equipCatTabsEl = document.getElementById("equipment-cat-tabs");
-  const equipStatusEl = document.getElementById("equipment-status-filter");
-  const equipSearchEl = document.getElementById("equipment-search");
-  const equipGridEl = document.getElementById("equipment-directory-grid");
-
-  const EQUIP_CATEGORIES = [
-    "All",
-    "PCB Development",
-    "Electronics Testing",
-    "Fabrication",
-  ];
-  const equipFilter = { category: "All", status: "All", query: "" };
-  let equipMounted = false;
-
-  function openEquipmentModal(item) {
-    const dialog = document.getElementById("equipment-detail-dialog");
-    const body = document.getElementById("equipment-modal-body");
-    if (!dialog || !body || !item) return;
-    wireDialogClose(dialog);
-
-    const specRows = Object.entries(item.specs || {})
-      .map(
-        ([k, v]) => `
-        <div class="flex items-center justify-between gap-4 border-b border-border/70 py-2 text-xs last:border-b-0">
-          <dt class="font-mono text-muted-foreground">${escapeHtml(k)}</dt>
-          <dd class="font-mono font-medium text-right text-foreground">${escapeHtml(v)}</dd>
-        </div>
-      `
-      )
-      .join("");
-
-    body.innerHTML = `
-      <div class="flex items-center justify-between gap-4 border-b border-border bg-background px-5 py-3.5">
-        <div class="min-w-0 font-mono text-xs text-muted-foreground">
-          <span>Lab</span> <span class="text-border">/</span>
-          <span>${escapeHtml(item.category)}</span> <span class="text-border">/</span>
-          <span class="font-medium text-foreground">${escapeHtml(item.manufacturer)}</span>
-        </div>
-        <button type="button" data-close-modal aria-label="Close equipment manual" class="inline-flex size-8 cursor-pointer items-center justify-center rounded-md border border-border bg-card text-muted-foreground hover:text-foreground">
-          ${ICONS.x("size-4")}
-        </button>
-      </div>
-
-      <div class="grid gap-5 p-5 md:grid-cols-12">
-        <div class="flex flex-col gap-3 md:col-span-5">
-          <div class="aspect-16/10 overflow-hidden rounded-lg border border-border bg-muted">
-            <img src="${escapeHtml(safeImageUrl(item.image))}" alt="${escapeHtml(item.name)}" class="h-full w-full object-cover" />
-          </div>
-          <div class="rounded-lg border border-border bg-background p-3.5">
-            <span class="block font-mono text-[0.6875rem] uppercase tracking-wider text-muted-foreground">Quick-Start Operating Note</span>
-            <p class="mt-1 text-xs leading-relaxed text-foreground">${escapeHtml(item.tutorial)}</p>
-          </div>
-        </div>
-
-        <div class="flex flex-col justify-between gap-4 md:col-span-7">
-          <div>
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <span class="font-mono text-xs text-lab">${escapeHtml(item.model)}</span>
-              ${statusPillHtml(item.status)}
-            </div>
-            <h3 id="equipment-modal-title" class="mt-1 font-heading text-xl font-bold text-foreground">${escapeHtml(item.name)}</h3>
-            <dl class="mt-3 rounded-lg border border-border bg-background px-3.5 py-1">
-              ${specRows}
-              <div class="flex items-center justify-between gap-4 py-2 text-xs">
-                <dt class="font-mono text-muted-foreground">Clearance Tier</dt>
-                <dd class="font-mono font-medium text-lab">${escapeHtml(item.clearance)}</dd>
-              </div>
-            </dl>
-            <div class="mt-3 rounded-lg border border-copper/30 bg-copper-soft/50 px-3.5 py-2.5 text-xs">
-              <span class="font-mono text-[0.6875rem] font-semibold uppercase text-copper">Safety Instruction: </span>
-              <span class="text-foreground">${escapeHtml(item.safety)}</span>
-            </div>
-          </div>
-
-          <div class="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-3">
-            <button type="button" data-close-modal class="inline-flex h-9 cursor-pointer items-center rounded-md border border-border bg-background px-3 text-xs font-medium hover:bg-muted">Close</button>
-            <button type="button" id="eq-modal-book-btn" class="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-md bg-primary px-4 text-xs font-medium text-primary-foreground hover:bg-lab">
-              ${ICONS.calendarCheck("size-3.5")}
-              <span>Reserve Instrument</span>
-            </button>
-          </div>
-        </div>
-      </div>
-    `;
-
-    body.querySelectorAll("[data-close-modal]").forEach((b) => {
-      b.addEventListener("click", () => closeModal(dialog));
-    });
-    const bookBtn = document.getElementById("eq-modal-book-btn");
-    if (bookBtn) {
-      bookBtn.addEventListener("click", () => {
-        closeModal(dialog);
-        selectStationAndBook(item.bayTitle, item.name);
-      });
-    }
-
-    if (typeof dialog.showModal === "function") dialog.showModal();
-    if (window.IEDCMotion) window.IEDCMotion.animateDialogOpen(dialog);
-  }
-
-  function renderEquipmentDirectory() {
-    if (equipCatTabsEl) {
-      equipCatTabsEl.innerHTML = EQUIP_CATEGORIES.map((cat) => {
-        const active = equipFilter.category === cat;
-        return `
-          <button
-            type="button"
-            role="tab"
-            aria-selected="${active ? "true" : "false"}"
-            data-eq-cat="${escapeHtml(cat)}"
-            class="inline-flex h-8 cursor-pointer items-center rounded-sm border px-3 font-mono text-xs transition-colors ${
-              active
-                ? "border-lab bg-lab text-white"
-                : "border-border bg-background text-muted-foreground hover:border-input hover:text-foreground"
-            }"
-          >${escapeHtml(cat)}</button>
-        `;
-      }).join("");
-
-      equipCatTabsEl.querySelectorAll("[data-eq-cat]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          equipFilter.category = btn.getAttribute("data-eq-cat") || "All";
-          renderEquipmentDirectory();
-        });
-      });
-    }
-
-    if (!equipGridEl) return;
-
-    const q = equipFilter.query.trim().toLowerCase();
-    const visible = equipmentCatalog.filter((item) => {
-      if (equipFilter.category !== "All" && item.category !== equipFilter.category) {
-        return false;
-      }
-      if (equipFilter.status !== "All" && item.status !== equipFilter.status) {
-        return false;
-      }
-      if (q) {
-        const hay = `${item.name} ${item.manufacturer} ${item.model} ${item.category} ${item.bayTitle}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
-
-    if (equipmentCatalog.length === 0) {
-      equipGridEl.innerHTML = `
-        <div class="col-span-full flex flex-col items-center gap-2 rounded-xl border border-dashed border-border bg-card p-10 text-center">
-          <p class="font-heading text-sm font-semibold text-foreground">No equipment &amp; instrumentation listed yet</p>
-          <p class="text-xs text-muted-foreground">Lab coordinators can populate verified bench instruments and availability here once catalogued.</p>
-        </div>
-      `;
-      return;
-    }
-
-    if (visible.length === 0) {
-      equipGridEl.innerHTML = `
-        <div class="col-span-full flex flex-col items-center gap-2 rounded-xl border border-dashed border-border bg-card p-10 text-center">
-          <p class="font-heading text-sm font-semibold text-foreground">No instruments match this filter</p>
-          <p class="text-xs text-muted-foreground">Try resetting category or availability filters to inspect all ${equipmentCatalog.length} makerspace instruments.</p>
-          <button type="button" id="eq-reset-btn" class="mt-2 inline-flex h-8 cursor-pointer items-center rounded-md border border-border bg-background px-3 text-xs font-medium hover:bg-muted">Reset Filters</button>
-        </div>
-      `;
-      const rst = document.getElementById("eq-reset-btn");
-      if (rst) {
-        rst.addEventListener("click", () => {
-          equipFilter.category = "All";
-          equipFilter.status = "All";
-          equipFilter.query = "";
-          if (equipStatusEl) equipStatusEl.value = "All";
-          if (equipSearchEl) equipSearchEl.value = "";
-          renderEquipmentDirectory();
-        });
-      }
-      return;
-    }
-
-    equipGridEl.innerHTML = visible
-      .map((item) => {
-        const firstSpecs = Object.entries(item.specs || {}).slice(0, 2);
-        return `
-          <article class="group flex flex-col justify-between overflow-hidden rounded-xl border border-border bg-card shadow-2xs transition-colors hover:border-lab/40">
-            <div>
-              <div class="relative aspect-16/10 overflow-hidden border-b border-border bg-muted">
-                <img src="${escapeHtml(safeImageUrl(item.image))}" alt="${escapeHtml(item.name)}" loading="lazy" class="hover-zoom-media h-full w-full object-cover" />
-                <div class="absolute top-2.5 left-2.5">
-                  ${statusPillHtml(item.status)}
-                </div>
-              </div>
-              <div class="p-4">
-                <div class="flex items-center justify-between gap-2 font-mono text-[0.6875rem] text-muted-foreground">
-                  <span class="truncate">${escapeHtml(item.manufacturer)} · ${escapeHtml(item.model)}</span>
-                </div>
-                <h3 class="mt-1 font-heading text-base font-bold text-foreground">${escapeHtml(item.name)}</h3>
-                <dl class="mt-3 grid grid-cols-2 gap-2 border-t border-border/70 pt-2.5 text-[0.6875rem]">
-                  ${firstSpecs
-                    .map(
-                      ([k, v]) => `
-                    <div class="min-w-0">
-                      <dt class="truncate font-mono text-muted-foreground">${escapeHtml(k)}</dt>
-                      <dd class="truncate font-mono font-medium text-foreground">${escapeHtml(v)}</dd>
-                    </div>
-                  `
-                    )
-                    .join("")}
-                </dl>
-              </div>
-            </div>
-
-            <div class="flex items-center justify-between gap-2 border-t border-border/80 bg-background/60 px-4 py-2.5">
-              <button
-                type="button"
-                data-inspect-eq="${escapeHtml(item.id)}"
-                class="inline-flex h-8 cursor-pointer items-center gap-1 rounded-sm text-xs font-medium text-foreground transition-colors hover:text-lab"
-              >
-                <span>Specs &amp; Manual</span>
-                ${ICONS.externalLink("size-3")}
-              </button>
-              <button
-                type="button"
-                data-book-eq="${escapeHtml(item.id)}"
-                class="inline-flex h-8 cursor-pointer items-center gap-1 rounded-sm border border-border bg-card px-2.5 font-mono text-[0.6875rem] font-medium text-lab transition-colors hover:border-lab hover:bg-lab hover:text-white"
-              >
-                <span>Book Slot</span>
-                ${ICONS.arrowRight("size-3")}
-              </button>
-            </div>
-          </article>
-        `;
-      })
-      .join("");
-
-    equipGridEl.querySelectorAll("[data-inspect-eq]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const item = equipmentCatalog.find(
-          (e) => e.id === btn.getAttribute("data-inspect-eq")
-        );
-        if (item) openEquipmentModal(item);
-      });
-    });
-
-    equipGridEl.querySelectorAll("[data-book-eq]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const item = equipmentCatalog.find(
-          (e) => e.id === btn.getAttribute("data-book-eq")
-        );
-        if (item) selectStationAndBook(item.bayTitle, item.name);
-      });
-    });
-
-    if (equipMounted && window.IEDCMotion) {
-      window.IEDCMotion.animateSwap(equipGridEl, {
-        staggerChildren: true,
-        childSelector: "article",
-        y: 10,
-        duration: 0.3,
-        stagger: 0.03,
-      });
-      window.IEDCMotion.bindTactile(equipGridEl);
-      window.IEDCMotion.refreshScroll();
-    }
-    equipMounted = true;
-  }
-
-  if (equipStatusEl) {
-    equipStatusEl.addEventListener("change", (e) => {
-      equipFilter.status = e.target.value;
-      renderEquipmentDirectory();
-    });
-  }
-  if (equipSearchEl) {
-    equipSearchEl.addEventListener("input", (e) => {
-      equipFilter.query = e.target.value || "";
-      renderEquipmentDirectory();
-    });
-  }
-
-  // 3. Component Inventory & Part Request Modal
-  const invTabsEl = document.getElementById("inventory-cat-tabs");
-  const invSearchEl = document.getElementById("inventory-search");
-  const invMountEl = document.getElementById("component-inventory-mount");
-  const invRequestsEl = document.getElementById("component-requests-mount");
-
-  const INV_CATEGORIES = [
-    "All",
-    "Microcontrollers",
-    "Sensors",
-    "Power Electronics",
-    "Motors",
-    "Connectivity",
-    "Passive Components",
-  ];
-  const invFilter = { category: "All", query: "" };
-  let invMounted = false;
-
-  function openComponentRequestModal(component) {
-    const dialog = document.getElementById("component-request-dialog");
-    const body = document.getElementById("component-request-body");
-    if (!dialog || !body || !component) return;
-    wireDialogClose(dialog);
-
-    const isReusable = component.assetType === "Reusable Asset";
-    body.innerHTML = `
-      <div class="flex items-center justify-between gap-4 border-b border-border bg-background px-5 py-3.5">
-        <div>
-          <span class="font-mono text-[0.6875rem] uppercase tracking-wider text-lab">${escapeHtml(component.assetType)}</span>
-          <h3 id="comp-req-title" class="font-heading text-base font-bold text-foreground">Request ${escapeHtml(component.name)}</h3>
-        </div>
-        <button type="button" data-close-modal aria-label="Close component request dialog" class="inline-flex size-8 cursor-pointer items-center justify-center rounded-md border border-border bg-card text-muted-foreground hover:text-foreground">
-          ${ICONS.x("size-4")}
-        </button>
-      </div>
-      <form id="component-req-form" class="space-y-4 p-5">
-        <div class="grid gap-3 sm:grid-cols-2">
-          <div class="space-y-1">
-            <label for="comp-req-qty" class="block text-xs font-medium text-foreground">Quantity (Max ${component.quantity})</label>
-            <input id="comp-req-qty" name="quantity" type="number" min="1" max="${component.quantity}" value="1" required class="h-9 w-full rounded-md border border-input bg-background px-3 font-mono text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring" />
-          </div>
-          <div class="space-y-1">
-            <label for="comp-req-proj" class="block text-xs font-medium text-foreground">Project ID / Title <span class="text-copper">*</span></label>
-            <input id="comp-req-proj" name="projectTitle" required placeholder="e.g. IEDC-2026-PRJ-003" class="h-9 w-full rounded-md border border-input bg-background px-3 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring" />
-          </div>
-        </div>
-        <div class="space-y-1">
-          <label for="comp-req-purpose" class="block text-xs font-medium text-foreground">Intended Usage <span class="text-copper">*</span></label>
-          <input id="comp-req-purpose" name="purpose" required placeholder="e.g. Sensor interface test on STM32 carrier PCB" class="h-9 w-full rounded-md border border-input bg-background px-3 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring" />
-        </div>
-        ${
-          isReusable
-            ? `
-          <div class="space-y-1">
-            <label for="comp-req-return" class="block text-xs font-medium text-foreground">Expected Return Date</label>
-            <input id="comp-req-return" name="returnDate" type="date" value="2026-05-05" class="h-9 w-full rounded-md border border-input bg-background px-3 font-mono text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring" />
-          </div>
-        `
-            : ""
-        }
-        <div class="flex items-center justify-end gap-2 border-t border-border pt-3">
-          <button type="button" data-close-modal class="inline-flex h-9 cursor-pointer items-center rounded-md border border-border bg-background px-3 text-xs font-medium hover:bg-muted">Cancel</button>
-          <button type="submit" class="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-md bg-lab px-4 text-xs font-medium text-white hover:bg-lab/90">
-            ${ICONS.plusCircle("size-3.5")}
-            <span>Submit Request</span>
-          </button>
-        </div>
-      </form>
-    `;
-
-    body.querySelectorAll("[data-close-modal]").forEach((b) => {
-      b.addEventListener("click", () => closeModal(dialog));
-    });
-
-    const form = document.getElementById("component-req-form");
-    if (form) {
-      form.addEventListener("submit", (e) => {
-        e.preventDefault();
-        if (!window.IEDCAuth) return;
-        const fd = new FormData(form);
-        window.IEDCAuth.addComponentRequest({
-          componentId: component.id,
-          componentName: component.name,
-          assetType: component.assetType,
-          quantity: fd.get("quantity"),
-          projectTitle: fd.get("projectTitle"),
-          purpose: fd.get("purpose"),
-          returnDate: fd.get("returnDate") || "",
-        });
-        closeModal(dialog);
-        renderComponentRequests();
-      });
-    }
-
-    if (typeof dialog.showModal === "function") dialog.showModal();
-    if (window.IEDCMotion) window.IEDCMotion.animateDialogOpen(dialog);
-  }
-
-  function renderComponentRequests() {
-    if (!invRequestsEl || !window.IEDCAuth) return;
-    const reqs = window.IEDCAuth.getComponentRequests();
-    if (reqs.length === 0) {
-      invRequestsEl.innerHTML = "";
-      return;
-    }
-    invRequestsEl.innerHTML = `
-      <div class="rounded-xl border border-border bg-background p-4">
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2.5">
-          <span class="font-mono text-xs font-semibold text-foreground">Your Component Issue Requests (${reqs.length})</span>
-          <span class="font-mono text-[0.6875rem] text-muted-foreground">Coordinator sign-off at Locker B</span>
-        </div>
-        <div class="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-          ${reqs
-            .map(
-              (r) => `
-            <div class="flex flex-col justify-between gap-2 rounded-lg border border-border bg-card p-3 text-xs">
-              <div>
-                <div class="flex items-center justify-between gap-2">
-                  ${statusPillHtml(r.status || "Pending Review")}
-                  <span class="font-mono text-[0.6875rem] tabular-nums text-muted-foreground">Qty ${escapeHtml(r.quantity)}</span>
-                </div>
-                <p class="mt-1.5 font-heading font-semibold text-foreground">${escapeHtml(r.componentName)}</p>
-                <p class="mt-0.5 truncate text-muted-foreground">${escapeHtml(r.projectTitle)} · ${escapeHtml(r.purpose)}</p>
-              </div>
-              <div class="flex items-center justify-between border-t border-border/70 pt-2 font-mono text-[0.6875rem] text-muted-foreground">
-                <span>${r.returnDate ? "Due " + escapeHtml(r.returnDate) : escapeHtml(r.assetType)}</span>
-                <button type="button" data-cancel-req="${escapeHtml(r.id)}" class="cursor-pointer font-sans text-xs text-muted-foreground hover:text-destructive">Cancel</button>
-              </div>
-            </div>
-          `
-            )
-            .join("")}
-        </div>
-      </div>
-    `;
-    invRequestsEl.querySelectorAll("[data-cancel-req]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        window.IEDCAuth.cancelComponentRequest(
-          btn.getAttribute("data-cancel-req") || ""
-        );
-        renderComponentRequests();
-      });
-    });
-  }
-
-  function renderInventorySection() {
-    if (invTabsEl) {
-      invTabsEl.innerHTML = INV_CATEGORIES.map((cat) => {
-        const active = invFilter.category === cat;
-        return `
-          <button
-            type="button"
-            role="tab"
-            aria-selected="${active ? "true" : "false"}"
-            data-inv-cat="${escapeHtml(cat)}"
-            class="inline-flex h-8 cursor-pointer items-center rounded-sm border px-2.5 font-mono text-xs transition-colors ${
-              active
-                ? "border-lab bg-lab text-white"
-                : "border-border bg-card text-muted-foreground hover:border-input hover:text-foreground"
-            }"
-          >${escapeHtml(cat)}</button>
-        `;
-      }).join("");
-      invTabsEl.querySelectorAll("[data-inv-cat]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          invFilter.category = btn.getAttribute("data-inv-cat") || "All";
-          renderInventorySection();
-        });
-      });
-    }
-
-    if (!invMountEl) return;
-    const invOverrides =
-      window.IEDCAuth && typeof window.IEDCAuth.getInventoryMap === "function"
-        ? window.IEDCAuth.getInventoryMap()
-        : {};
-    const canEditInv = Boolean(
-      window.IEDCAuth &&
-        typeof window.IEDCAuth.canManageInventory === "function" &&
-        window.IEDCAuth.canManageInventory()
-    );
-    const mergedMap = new Map();
-    labComponents.forEach((c) => {
-      const ov = invOverrides[c.id];
-      mergedMap.set(c.id, ov ? Object.assign({}, c, ov) : c);
-    });
-    Object.keys(invOverrides).forEach((id) => {
-      if (!mergedMap.has(id) && invOverrides[id]) {
-        mergedMap.set(id, invOverrides[id]);
-      }
-    });
-    const liveComponents = Array.from(mergedMap.values());
-
-    const addFormHtml = canEditInv
-      ? `
-        <form id="inv-add-form" class="mb-4 rounded-xl border border-lab/30 bg-lab-soft/35 p-4 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="font-mono text-[0.6875rem] font-semibold uppercase tracking-wider text-lab">Faculty &amp; Developer Admin — Add Inventory Item</span>
-            <span id="inv-save-status" class="font-mono text-[0.6875rem] text-lab"></span>
-          </div>
-          <div class="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-            <input name="name" required placeholder="Component name *" class="h-9 rounded-md border border-input bg-card px-2.5 text-xs outline-none" />
-            <input name="partNumber" placeholder="Part number" class="h-9 rounded-md border border-input bg-card px-2.5 font-mono text-xs outline-none" />
-            <input name="category" placeholder="Category (e.g. Sensors)" class="h-9 rounded-md border border-input bg-card px-2.5 text-xs outline-none" />
-            <input name="binLocation" placeholder="Bin / Locker location" class="h-9 rounded-md border border-input bg-card px-2.5 text-xs outline-none" />
-          </div>
-          <div class="grid gap-2.5 md:grid-cols-12">
-            <input name="specs" placeholder="Specification" class="h-9 rounded-md border border-input bg-card px-2.5 text-xs outline-none md:col-span-5" />
-            <select name="assetType" class="h-9 rounded-md border border-input bg-card px-2 text-xs outline-none md:col-span-2">
-              <option value="Reusable Asset">Reusable Asset</option>
-              <option value="Consumable">Consumable</option>
-            </select>
-            <input name="quantity" type="number" min="0" required placeholder="Qty *" value="0" class="h-9 rounded-md border border-input bg-card px-2.5 font-mono text-xs outline-none md:col-span-2" />
-            <input name="unit" placeholder="Unit (pcs)" value="units" class="h-9 rounded-md border border-input bg-card px-2.5 text-xs outline-none md:col-span-1" />
-            <button type="submit" class="inline-flex h-9 cursor-pointer items-center justify-center rounded-md bg-lab px-3 text-xs font-medium text-white hover:bg-lab/90 md:col-span-2">Add Item</button>
-          </div>
-        </form>
-      `
-      : "";
-
-    const q = invFilter.query.trim().toLowerCase();
-    const visible = liveComponents.filter((c) => {
-      if (invFilter.category !== "All" && c.category !== invFilter.category) {
-        return false;
-      }
-      if (q) {
-        const hay = `${c.name} ${c.partNumber} ${c.category} ${c.specs}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
-
-    if (liveComponents.length === 0) {
-      invMountEl.innerHTML = `
-        ${addFormHtml}
-        <div class="rounded-xl border border-dashed border-border bg-background p-8 text-center text-xs text-muted-foreground">
-          ${canEditInv ? "No lab inventory items yet. Use the form above to add verified components." : "No lab inventory items listed yet. Faculty and Developer Admins can populate stock here."}
-        </div>
-      `;
-      const addFormEmpty = document.getElementById("inv-add-form");
-      if (addFormEmpty && window.IEDCAuth) {
-        addFormEmpty.addEventListener("submit", async (e) => {
-          e.preventDefault();
-          const fd = new FormData(addFormEmpty);
-          const name = String(fd.get("name") || "").trim();
-          if (!name) return;
-          const id = "cmp-" + name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) + "-" + Date.now().toString(36);
-          const res = await window.IEDCAuth.updateInventoryItem({
-            id,
-            name,
-            partNumber: String(fd.get("partNumber") || "").trim(),
-            category: String(fd.get("category") || "").trim() || "General",
-            assetType: String(fd.get("assetType") || "Reusable Asset"),
-            quantity: Number(fd.get("quantity")) || 0,
-            unit: String(fd.get("unit") || "").trim() || "units",
-            binLocation: String(fd.get("binLocation") || "").trim(),
-            specs: String(fd.get("specs") || "").trim(),
-          });
-          if (res.ok) renderInventorySection();
-        });
-      }
-      return;
-    }
-
-    if (visible.length === 0) {
-      invMountEl.innerHTML = `
-        ${addFormHtml}
-        <div class="rounded-xl border border-dashed border-border bg-background p-8 text-center text-xs text-muted-foreground">
-          No stock parts matched “${escapeHtml(invFilter.query)}”. Clear search to inspect all lab components.
-        </div>
-      `;
-      return;
-    }
-
-    invMountEl.innerHTML = `
-      ${addFormHtml}
-      <div class="overflow-hidden rounded-xl border border-border bg-background">
-        <div class="hidden grid-cols-12 gap-3 border-b border-border bg-card px-4 py-2.5 font-mono text-[0.6875rem] uppercase tracking-wider text-muted-foreground md:grid">
-          <div class="col-span-4">Component &amp; Part No.</div>
-          <div class="col-span-2">Category / Type</div>
-          <div class="col-span-3">Specification</div>
-          <div class="col-span-1 text-right">Stock</div>
-          <div class="col-span-2 text-right">Action</div>
-        </div>
-        <div class="divide-y divide-border">
-          ${visible
-            .map((c) => {
-              const isLow = Number(c.quantity) <= 4;
-              return `
-              <div class="grid items-center gap-3 px-4 py-3.5 md:grid-cols-12">
-                <div class="min-w-0 md:col-span-4">
-                  <div class="flex flex-wrap items-center gap-2">
-                    <span class="font-heading text-sm font-semibold text-foreground">${escapeHtml(c.name)}</span>
-                  </div>
-                  <div class="mt-0.5 flex flex-wrap items-center gap-2 font-mono text-[0.6875rem] text-muted-foreground">
-                    <code class="rounded-xs bg-card px-1.5 py-0.5 text-foreground">${escapeHtml(c.partNumber)}</code>
-                    <span>·</span>
-                    <span>${escapeHtml(c.binLocation)}</span>
-                  </div>
-                </div>
-                <div class="flex flex-wrap items-center gap-1.5 md:col-span-2">
-                  <span class="rounded-xs border border-border bg-card px-2 py-0.5 font-mono text-[0.6875rem] text-foreground">${escapeHtml(c.assetType)}</span>
-                </div>
-                <p class="text-xs leading-relaxed text-muted-foreground md:col-span-3">${escapeHtml(c.specs)}</p>
-                <div class="font-mono text-xs font-semibold tabular-nums md:col-span-1 md:text-right ${isLow ? "text-copper" : "text-lab"}">
-                  ${
-                    canEditInv
-                      ? `<input type="number" min="0" max="100000" data-inv-qty="${escapeHtml(c.id)}" value="${escapeHtml(c.quantity)}" aria-label="Stock for ${escapeHtml(c.name)}" class="h-8 w-full rounded-sm border border-input bg-card px-1.5 text-right font-mono text-xs text-foreground outline-none focus-visible:border-ring" />`
-                      : `${escapeHtml(c.quantity)} ${escapeHtml(c.unit)}`
-                  }
-                </div>
-                <div class="flex flex-wrap gap-1.5 md:col-span-2 md:justify-end">
-                  ${
-                    canEditInv
-                      ? `<button type="button" data-inv-save="${escapeHtml(c.id)}" class="inline-flex h-8 cursor-pointer items-center rounded-md bg-lab px-2.5 text-xs font-medium text-white hover:bg-lab/90">Save</button>
-                         <button type="button" data-inv-del="${escapeHtml(c.id)}" class="inline-flex h-8 cursor-pointer items-center rounded-md border border-destructive/35 bg-destructive/5 px-2.5 text-xs font-medium text-destructive hover:bg-muted">Delete</button>`
-                      : ""
-                  }
-                  <button
-                    type="button"
-                    data-req-comp="${escapeHtml(c.id)}"
-                    class="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md border border-border bg-card px-3 text-xs font-medium text-foreground transition-colors hover:border-lab hover:bg-lab hover:text-white"
-                  >
-                    ${ICONS.plusCircle("size-3.5")}
-                    <span>Request Part</span>
-                  </button>
-                </div>
-              </div>
-            `;
-            })
-            .join("")}
-        </div>
-      </div>
-    `;
-
-    const addForm = document.getElementById("inv-add-form");
-    if (addForm && window.IEDCAuth) {
-      addForm.addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const fd = new FormData(addForm);
-        const name = String(fd.get("name") || "").trim();
-        if (!name) return;
-        const id = "cmp-" + name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) + "-" + Date.now().toString(36);
-        const res = await window.IEDCAuth.updateInventoryItem({
-          id,
-          name,
-          partNumber: String(fd.get("partNumber") || "").trim(),
-          category: String(fd.get("category") || "").trim() || "General",
-          assetType: String(fd.get("assetType") || "Reusable Asset"),
-          quantity: Number(fd.get("quantity")) || 0,
-          unit: String(fd.get("unit") || "").trim() || "units",
-          binLocation: String(fd.get("binLocation") || "").trim(),
-          specs: String(fd.get("specs") || "").trim(),
-        });
-        if (res.ok) renderInventorySection();
-      });
-    }
-
-    invMountEl.querySelectorAll("[data-inv-save]").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        const compId = btn.getAttribute("data-inv-save") || "";
-        const comp = liveComponents.find((c) => c.id === compId);
-        const safeId =
-          typeof CSS !== "undefined" && typeof CSS.escape === "function"
-            ? CSS.escape(compId)
-            : compId.replace(/["\\]/g, "\\$&");
-        const qtyEl = invMountEl.querySelector(`[data-inv-qty="${safeId}"]`);
-        if (!comp || !qtyEl || !window.IEDCAuth) return;
-        const res = await window.IEDCAuth.updateInventoryItem(
-          Object.assign({}, comp, { quantity: Number(qtyEl.value) })
-        );
-        const statusEl = document.getElementById("inv-save-status");
-        if (statusEl) {
-          statusEl.textContent = res.ok
-            ? `Updated ${comp.name} → ${res.item.quantity} ${comp.unit}`
-            : res.error;
-        }
-        if (res.ok) renderInventorySection();
-      });
-    });
-
-    invMountEl.querySelectorAll("[data-inv-del]").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        const compId = btn.getAttribute("data-inv-del") || "";
-        if (!compId || !window.IEDCAuth || !window.IEDCAuth.deleteInventoryItem) return;
-        const res = await window.IEDCAuth.deleteInventoryItem(compId);
-        const statusEl = document.getElementById("inv-save-status");
-        if (statusEl) {
-          statusEl.textContent = res.ok ? "Removed inventory item." : res.error;
-        }
-        if (res.ok) renderInventorySection();
-      });
-    });
-
-    invMountEl.querySelectorAll("[data-req-comp]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const comp = liveComponents.find(
-          (c) => c.id === btn.getAttribute("data-req-comp")
-        );
-        if (comp) openComponentRequestModal(comp);
-      });
-    });
-
-    if (invMounted && window.IEDCMotion) {
-      window.IEDCMotion.animateSwap(invMountEl, {
-        staggerChildren: true,
-        childSelector: ".divide-y > div",
-        y: 8,
-        duration: 0.26,
-        stagger: 0.025,
-      });
-      window.IEDCMotion.bindTactile(invMountEl);
-      window.IEDCMotion.refreshScroll();
-    }
-    invMounted = true;
-  }
-
-  if (invSearchEl) {
-    invSearchEl.addEventListener("input", (e) => {
-      invFilter.query = e.target.value || "";
-      renderInventorySection();
-    });
-  }
-
   // 4. Capabilities Pipeline, Booking Slot Availability & Active Reservations
   renderLabPipeline(
     "lab-pipeline-steps",
@@ -1321,10 +620,10 @@
     if (wizardDraft.projectType === "commercial") {
       return [
         { step: "01", title: "Project Type", desc: "Choose Regular or Commercialized project" },
-        { step: "02", title: "Product / Service", desc: "Name, description, category & stage" },
-        { step: "03", title: "Builder Info", desc: "Developer lead, department & team tags" },
-        { step: "04", title: "Specs, Pricing & Media", desc: "Pricing, customization, ordering & media" },
-        { step: "05", title: "Review & Submit", desc: "Verify details & submit for approval" },
+        { step: "02", title: "Section 1: Project", desc: "Project title, description, category & tech" },
+        { step: "03", title: "Section 1: Team", desc: "Project leader, mentor & tagged team" },
+        { step: "04", title: "Section 2: Product", desc: "Product name, category, pricing & media" },
+        { step: "05", title: "Review & Submit", desc: "Verify project & product details" },
       ];
     }
     return [
@@ -1358,7 +657,14 @@
     title: (resubmitSource && resubmitSource.title) || "",
     domain:
       (resubmitSource && resubmitSource.domain) ||
-      (initialProjectType === "commercial" ? COMMERCIAL_CATEGORIES[0] : REGULAR_CATEGORIES[0]),
+      REGULAR_CATEGORIES[0],
+    productTitle:
+      (resubmitSource && resubmitSource.product && resubmitSource.product.productTitle) || "",
+    productCategory:
+      (resubmitSource && resubmitSource.product && resubmitSource.product.productCategory) ||
+      COMMERCIAL_CATEGORIES[0],
+    specifications:
+      (resubmitSource && resubmitSource.product && resubmitSource.product.specifications) || "",
     status:
       (resubmitSource && resubmitSource.status) ||
       (initialProjectType === "commercial" ? "Deployed" : "Prototype"),
@@ -1418,6 +724,11 @@
     coverCaption:
       (resubmitSource && resubmitSource.galleryImages && resubmitSource.galleryImages[0] && resubmitSource.galleryImages[0].caption) ||
       "",
+    productCoverImage:
+      (resubmitSource && resubmitSource.coverImage) ||
+      "images/projects/autonomous-warehouse-rover.jpg",
+    productCoverCaption: "",
+    productGalleryImages: [],
     galleryImages:
       resubmitSource && Array.isArray(resubmitSource.galleryImages)
         ? resubmitSource.galleryImages.slice(1)
@@ -1554,10 +865,12 @@
     const steps = getActiveWizardSteps();
     let fieldsHtml = "";
     const isCommercial = wizardDraft.projectType === "commercial";
-    const isSelectedType = wizardDraft.projectType === "normal" || wizardDraft.projectType === "commercial";
-    const categoryOptions = isCommercial ? COMMERCIAL_CATEGORIES : REGULAR_CATEGORIES;
-    if (isSelectedType && !categoryOptions.includes(wizardDraft.domain)) {
+    const categoryOptions = REGULAR_CATEGORIES;
+    if (!categoryOptions.includes(wizardDraft.domain)) {
       wizardDraft.domain = categoryOptions[0];
+    }
+    if (!COMMERCIAL_CATEGORIES.includes(wizardDraft.productCategory)) {
+      wizardDraft.productCategory = COMMERCIAL_CATEGORIES[0];
     }
 
     if (currentStep === 0) {
@@ -1612,25 +925,25 @@
       fieldsHtml = `
         <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border ${isCommercial ? "border-copper/35 bg-copper-soft/40" : "border-lab/35 bg-lab-soft/40"} px-3.5 py-2.5 text-xs">
           <span class="font-mono font-semibold ${isCommercial ? "text-copper" : "text-lab"}">
-            ${isCommercial ? "Commercialized Project" : "Regular Project"}
+            ${isCommercial ? "Commercialized Project · Section 1 of 2: Project Inputs" : "Regular Project"}
           </span>
           <button type="button" id="wiz-change-type-btn" class="cursor-pointer font-mono text-[11px] font-medium underline underline-offset-4 text-foreground hover:text-lab">
             Change Project Type
           </button>
         </div>
         <div class="space-y-1.5">
-          <label for="wiz-title" class="block text-xs font-medium">${isCommercial ? "Product or Service Name" : "Project Title"} <span class="text-copper">*</span></label>
-          <input id="wiz-title" name="title" required value="${escapeHtml(wizardDraft.title)}" placeholder="${isCommercial ? "e.g. Smart Agri-Sense Kit" : "e.g. Autonomous Campus Rover"}" class="${inputCls}" />
+          <label for="wiz-title" class="block text-xs font-medium">Project Title <span class="text-copper">*</span></label>
+          <input id="wiz-title" name="title" required value="${escapeHtml(wizardDraft.title)}" placeholder="e.g. Autonomous Campus Rover" class="${inputCls}" />
         </div>
         <div class="grid gap-3.5 sm:grid-cols-3">
           <div class="space-y-1.5">
-            <label for="wiz-domain" class="block text-xs font-medium">${isCommercial ? "Product Category" : "Project Category"}</label>
+            <label for="wiz-domain" class="block text-xs font-medium">Project Category</label>
             <select id="wiz-domain" name="domain" class="${inputCls}">
               ${categoryOptions.map((d) => `<option value="${escapeHtml(d)}" ${d === wizardDraft.domain ? "selected" : ""}>${escapeHtml(d)}</option>`).join("")}
             </select>
           </div>
           <div class="space-y-1.5">
-            <label for="wiz-status" class="block text-xs font-medium">${isCommercial ? "Product Stage" : "Development Stage"}</label>
+            <label for="wiz-status" class="block text-xs font-medium">Development Stage</label>
             <select id="wiz-status" name="status" class="${inputCls}">
               ${["Prototype", "Deployed", "Award Winner"].map((s) => `<option value="${s}" ${s === wizardDraft.status ? "selected" : ""}>${s}</option>`).join("")}
             </select>
@@ -1643,19 +956,36 @@
           </div>
         </div>
         <div class="space-y-1.5">
-          <label for="wiz-tagline" class="block text-xs font-medium">${isCommercial ? "One-Line Value Proposition" : "Short Summary"} <span class="text-copper">*</span></label>
-          <input id="wiz-tagline" name="tagline" required value="${escapeHtml(wizardDraft.tagline)}" placeholder="${isCommercial ? "Briefly summarize what this product or service delivers" : "One-line summary of your project"}" class="${inputCls}" />
+          <label for="wiz-tagline" class="block text-xs font-medium">Short Summary <span class="text-copper">*</span></label>
+          <input id="wiz-tagline" name="tagline" required value="${escapeHtml(wizardDraft.tagline)}" placeholder="One-line summary of your project" class="${inputCls}" />
         </div>
         <div class="space-y-1.5">
-          <label for="wiz-problem" class="block text-xs font-medium">${isCommercial ? "Product / Service Description" : "Project Description"} <span class="text-copper">*</span></label>
-          <textarea id="wiz-problem" name="problemStatement" rows="3" required placeholder="${isCommercial ? "Describe the product/service, target users, and how it works..." : "Describe the problem addressed, objectives, and solution..."}" class="${textCls}">${escapeHtml(wizardDraft.problemStatement)}</textarea>
+          <label for="wiz-problem" class="block text-xs font-medium">Project Description <span class="text-copper">*</span></label>
+          <textarea id="wiz-problem" name="problemStatement" rows="3" required placeholder="Describe the problem addressed, objectives, and solution..." class="${textCls}">${escapeHtml(wizardDraft.problemStatement)}</textarea>
         </div>
+        ${
+          isCommercial
+            ? `
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div class="space-y-1.5">
+              <label for="wiz-platform" class="block text-xs font-medium">Technologies Used <span class="text-copper">*</span></label>
+              <input id="wiz-platform" name="primaryPlatform" required value="${escapeHtml(wizardDraft.primaryPlatform)}" placeholder="e.g. STM32, Python, PyTorch, React, ROS 2" class="${inputCls}" />
+            </div>
+            <div class="space-y-1.5">
+              <label for="wiz-gh" class="block text-xs font-medium">Project / Repository Link (Optional)</label>
+              <input id="wiz-gh" name="githubUrl" type="url" value="${escapeHtml(wizardDraft.githubUrl)}" placeholder="https://github.com/..." class="${inputCls} font-mono" />
+            </div>
+          </div>
+          <div id="wiz-project-images-mount"></div>
+        `
+            : ""
+        }
       `;
     } else if (currentStep === 2) {
       fieldsHtml = `
         <div class="grid gap-4 sm:grid-cols-2">
           <div class="space-y-1.5">
-            <label for="wiz-leader" class="block text-xs font-medium">${isCommercial ? "Builder / Developer Name" : "Project Leader Name"} <span class="text-copper">*</span></label>
+            <label for="wiz-leader" class="block text-xs font-medium">Project Leader Name <span class="text-copper">*</span></label>
             <input id="wiz-leader" name="teamLeader" required value="${escapeHtml(wizardDraft.teamLeader)}" placeholder="Full Name" class="${inputCls}" />
           </div>
           <div class="space-y-1.5">
@@ -1675,27 +1005,38 @@
             <label for="wiz-sem" class="block text-xs font-medium">Semester / Batch</label>
             <input id="wiz-sem" name="semester" value="${escapeHtml(wizardDraft.semester)}" placeholder="e.g. S6 · 2026" class="${inputCls} font-mono" />
           </div>
-          ${
-            !isCommercial
-              ? `
-            <div class="space-y-1.5">
-              <label for="wiz-mentor" class="block text-xs font-medium">Faculty Mentor</label>
-              <input id="wiz-mentor" name="mentor" value="${escapeHtml(wizardDraft.mentor)}" placeholder="Faculty advisor name" class="${inputCls}" />
-            </div>
-          `
-              : `
-            <div class="space-y-1.5">
-              <label for="wiz-warranty" class="block text-xs font-medium">Support / Warranty</label>
-              <input id="wiz-warranty" name="warranty" value="${escapeHtml(wizardDraft.warranty)}" placeholder="e.g. 6-month IEDC lab warranty" class="${inputCls}" />
-            </div>
-          `
-          }
+          <div class="space-y-1.5">
+            <label for="wiz-mentor" class="block text-xs font-medium">Faculty Mentor</label>
+            <input id="wiz-mentor" name="mentor" value="${escapeHtml(wizardDraft.mentor)}" placeholder="Faculty advisor name" class="${inputCls}" />
+          </div>
         </div>
         <div id="wiz-team-mount"></div>
       `;
     } else if (currentStep === 3) {
       if (isCommercial) {
         fieldsHtml = `
+          <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-copper/35 bg-copper-soft/40 px-3.5 py-2.5 text-xs">
+            <span class="font-mono font-semibold text-copper">
+              Commercialized Project · Section 2 of 2: Product Details
+            </span>
+            <span class="font-mono text-[11px] text-muted-foreground">Project: ${escapeHtml(wizardDraft.title || "Untitled")}</span>
+          </div>
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div class="space-y-1.5">
+              <label for="wiz-product-title" class="block text-xs font-medium">Product or Service Name <span class="text-copper">*</span></label>
+              <input id="wiz-product-title" name="productTitle" required value="${escapeHtml(wizardDraft.productTitle)}" placeholder="e.g. Smart Agri-Sense Kit" class="${inputCls}" />
+            </div>
+            <div class="space-y-1.5">
+              <label for="wiz-product-cat" class="block text-xs font-medium">Product Category</label>
+              <select id="wiz-product-cat" name="productCategory" class="${inputCls}">
+                ${COMMERCIAL_CATEGORIES.map((d) => `<option value="${escapeHtml(d)}" ${d === wizardDraft.productCategory ? "selected" : ""}>${escapeHtml(d)}</option>`).join("")}
+              </select>
+            </div>
+          </div>
+          <div class="space-y-1.5">
+            <label for="wiz-specs" class="block text-xs font-medium">Product / Service Specifications <span class="text-copper">*</span></label>
+            <input id="wiz-specs" name="specifications" required value="${escapeHtml(wizardDraft.specifications)}" placeholder="Dimensions, materials, hardware/software stack, or service scope" class="${inputCls}" />
+          </div>
           <div class="space-y-3 rounded-lg border border-copper/30 bg-copper-soft/45 p-4">
             <p class="font-mono text-[0.6875rem] font-semibold uppercase tracking-wider text-copper">Product Pricing (On Request) &amp; Customization</p>
             <div class="grid gap-3 sm:grid-cols-3">
@@ -1733,11 +1074,11 @@
               </div>
             </div>
           </div>
-          <div class="space-y-1.5">
-            <label for="wiz-platform" class="block text-xs font-medium">Product / Service Specifications <span class="text-copper">*</span></label>
-            <input id="wiz-platform" name="primaryPlatform" required value="${escapeHtml(wizardDraft.primaryPlatform)}" placeholder="Dimensions, materials, hardware/software stack, or service scope" class="${inputCls}" />
-          </div>
-          <div class="grid gap-4 sm:grid-cols-2">
+          <div class="grid gap-4 sm:grid-cols-3">
+            <div class="space-y-1.5">
+              <label for="wiz-warranty" class="block text-xs font-medium">Support / Warranty</label>
+              <input id="wiz-warranty" name="warranty" value="${escapeHtml(wizardDraft.warranty)}" placeholder="e.g. 6-month IEDC lab warranty" class="${inputCls}" />
+            </div>
             <div class="space-y-1.5">
               <label for="wiz-mlabel" class="block text-xs font-medium">Specification Label</label>
               <input id="wiz-mlabel" name="keySpecLabel" value="${escapeHtml(wizardDraft.keySpecLabel)}" class="${inputCls}" />
@@ -1794,14 +1135,16 @@
               <p class="text-muted-foreground">${escapeHtml(wizardDraft.tagline)}</p>
               <dl class="grid grid-cols-2 gap-2 font-mono text-[0.6875rem]">
                 <div><dt class="text-muted-foreground">Project Type</dt><dd class="${isCommercial ? "text-copper" : "text-lab"} font-semibold">${isCommercial ? "Commercialized Project" : "Regular Project"}</dd></div>
-                <div><dt class="text-muted-foreground">Category</dt><dd class="text-foreground">${escapeHtml(wizardDraft.domain)}</dd></div>
-                <div><dt class="text-muted-foreground">${isCommercial ? "Builder Lead" : "Project Leader"}</dt><dd class="text-foreground">${escapeHtml(wizardDraft.teamLeader || "—")}</dd></div>
+                <div><dt class="text-muted-foreground">Project Category</dt><dd class="text-foreground">${escapeHtml(wizardDraft.domain)}</dd></div>
+                <div><dt class="text-muted-foreground">Project Leader</dt><dd class="text-foreground">${escapeHtml(wizardDraft.teamLeader || "—")}</dd></div>
                 <div><dt class="text-muted-foreground">Team Members</dt><dd class="text-foreground">${1 + (Array.isArray(wizardDraft.taggedMembers) ? wizardDraft.taggedMembers.length : 0)}</dd></div>
+                <div><dt class="text-muted-foreground">Technologies</dt><dd class="text-foreground">${escapeHtml(wizardDraft.primaryPlatform)}</dd></div>
                 <div><dt class="text-muted-foreground">Images</dt><dd class="text-lab">${totalPhotos} attached</dd></div>
                 ${
                   isCommercial
-                    ? `<div><dt class="text-muted-foreground">Pricing &amp; Request</dt><dd class="text-copper">On Request · ${escapeHtml(wizardDraft.orderOption)}</dd></div>`
-                    : `<div><dt class="text-muted-foreground">Technologies</dt><dd class="text-foreground">${escapeHtml(wizardDraft.primaryPlatform)}</dd></div>`
+                    ? `<div><dt class="text-muted-foreground">Product Name</dt><dd class="text-copper font-semibold">${escapeHtml(wizardDraft.productTitle || wizardDraft.title)}</dd></div>
+                       <div><dt class="text-muted-foreground">Product Pricing &amp; Request</dt><dd class="text-copper">On Request · ${escapeHtml(wizardDraft.orderOption)}</dd></div>`
+                    : ""
                 }
               </dl>
             </div>
@@ -1873,23 +1216,23 @@
       }
     } else if (currentStep === 1) {
       if (!wizardDraft.title.trim()) {
-        return wizardDraft.projectType === "commercial"
-          ? "Enter the product or service name."
-          : "Enter a project title.";
+        return "Enter a project title.";
       }
       if (!wizardDraft.tagline.trim()) return "Enter a short summary.";
-      if (!wizardDraft.problemStatement.trim()) return "Enter a description.";
+      if (!wizardDraft.problemStatement.trim()) return "Enter a project description.";
+      if (wizardDraft.projectType === "commercial" && !wizardDraft.primaryPlatform.trim()) {
+        return "Enter technologies used in the project.";
+      }
     } else if (currentStep === 2) {
       if (!wizardDraft.teamLeader.trim()) {
-        return wizardDraft.projectType === "commercial"
-          ? "Enter the builder or developer name."
-          : "Enter the project leader name.";
+        return "Enter the project leader name.";
       }
     } else if (currentStep === 3) {
-      if (!wizardDraft.primaryPlatform.trim()) {
-        return wizardDraft.projectType === "commercial"
-          ? "Enter product or service specifications."
-          : "Enter technologies used.";
+      if (wizardDraft.projectType === "commercial") {
+        if (!wizardDraft.productTitle.trim()) return "Enter the product or service name.";
+        if (!wizardDraft.specifications.trim()) return "Enter product or service specifications.";
+      } else if (!wizardDraft.primaryPlatform.trim()) {
+        return "Enter technologies used.";
       }
     } else if (currentStep === 4) {
       if (!wizardDraft.agreedOriginal) return "Please confirm the submission accuracy checkbox.";
@@ -1977,11 +1320,41 @@
         prefix: "wiz-tm",
       });
     }
+    const wizProjectImagesMount = document.getElementById("wiz-project-images-mount");
+    if (wizProjectImagesMount && mountProjectImagesWidget) {
+      mountProjectImagesWidget(wizProjectImagesMount, wizardDraft, {
+        prefix: "wiz-prj-img",
+        isProduct: false,
+      });
+    }
     const wizImagesMount = document.getElementById("wiz-images-mount");
     if (wizImagesMount && mountProjectImagesWidget) {
-      mountProjectImagesWidget(wizImagesMount, wizardDraft, {
-        prefix: "wiz-img",
-        isProduct: wizardDraft.projectType === "commercial",
+      const isCommercialMedia = wizardDraft.projectType === "commercial";
+      const mediaTarget = isCommercialMedia
+        ? {
+            get coverImage() {
+              return wizardDraft.productCoverImage;
+            },
+            set coverImage(v) {
+              wizardDraft.productCoverImage = v;
+            },
+            get coverCaption() {
+              return wizardDraft.productCoverCaption;
+            },
+            set coverCaption(v) {
+              wizardDraft.productCoverCaption = v;
+            },
+            get galleryImages() {
+              return wizardDraft.productGalleryImages;
+            },
+            set galleryImages(v) {
+              wizardDraft.productGalleryImages = v;
+            },
+          }
+        : wizardDraft;
+      mountProjectImagesWidget(wizImagesMount, mediaTarget, {
+        prefix: isCommercialMedia ? "wiz-prd-img" : "wiz-img",
+        isProduct: isCommercialMedia,
       });
     }
     const changeTypeBtn = document.getElementById("wiz-change-type-btn");
@@ -2017,6 +1390,9 @@
         currentStep = 0;
         wizardDraft.projectType = "";
         wizardDraft.title = "";
+        wizardDraft.productTitle = "";
+        wizardDraft.productCategory = COMMERCIAL_CATEGORIES[0];
+        wizardDraft.specifications = "";
         wizardDraft.tagline = "";
         wizardDraft.problemStatement = "";
         wizardDraft.priceInr = "";
@@ -2024,6 +1400,9 @@
         wizardDraft.coverImage = "images/projects/autonomous-warehouse-rover.jpg";
         wizardDraft.coverCaption = "";
         wizardDraft.galleryImages = [];
+        wizardDraft.productCoverImage = "images/projects/autonomous-warehouse-rover.jpg";
+        wizardDraft.productCoverCaption = "";
+        wizardDraft.productGalleryImages = [];
         wizardDraft.taggedMembers = [];
         wizardDraft.agreedOriginal = false;
         renderToolkitTabs();
@@ -2157,9 +1536,6 @@
   // Initial Mount Sequence
   syncHeroMetrics();
   renderBayConsole();
-  renderEquipmentDirectory();
-  renderInventorySection();
-  renderComponentRequests();
   renderSafetySection();
   renderToolkitTabs();
 
@@ -2168,8 +1544,6 @@
       renderHeader("lab");
       syncHeroMetrics();
       renderBayConsole();
-      renderComponentRequests();
-      renderInventorySection();
       renderSafetySection();
     });
   }

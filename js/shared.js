@@ -638,15 +638,6 @@
       href: "login.html",
       kind: "route",
     },
-    /* TEMPORARILY COMMENTED OUT: 6-Digit OTP UI disabled
-    {
-      id: "dest-otp-verify",
-      label: "6-Digit OTP Verification",
-      description: "Interactive 3+3 pill verification flow for student & faculty access",
-      href: "verify-otp.html",
-      kind: "route",
-    },
-    */
     {
       id: "dest-admin",
       label: "Developer Admin Control Panel",
@@ -1597,7 +1588,7 @@
           <div class="flex flex-wrap items-center gap-4">
             <a href="developers.html" class="transition-colors hover:text-foreground">Developers</a>
             <span aria-hidden="true" class="text-border">·</span>
-            <a href="lab.html#inventory" class="transition-colors hover:text-foreground">Lab Inventory</a>
+            <a href="lab.html" class="transition-colors hover:text-foreground">Lab OS</a>
             <span aria-hidden="true" class="text-border">·</span>
             <a href="lab.html#submit" class="font-medium text-lab hover:underline">Submit a Build</a>
           </div>
@@ -1798,8 +1789,8 @@
                   )
                   .join("")}
               </ul>
-              <a href="lab.html#inventory" class="mt-1 inline-flex items-center gap-1.5 rounded-xs border-t border-border/60 pt-3 font-mono text-xs font-medium text-lab hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                <span>Browse Lab Inventory</span>
+              <a href="lab.html#submit" class="mt-1 inline-flex items-center gap-1.5 rounded-xs border-t border-border/60 pt-3 font-mono text-xs font-medium text-lab hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <span>Submit a Build</span>
                 ${ICONS.arrowRight("size-3.5")}
               </a>
             </div>
