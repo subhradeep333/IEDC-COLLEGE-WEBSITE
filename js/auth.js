@@ -248,11 +248,6 @@
       unsubProductOrders();
       unsubProductOrders = null;
     }
-    if (unsubDirectory) {
-      unsubDirectory();
-      unsubDirectory = null;
-    }
-    cloudDirectory = [];
   }
 
   function syncMemberDirectoryDoc(fb, uid, profile) {
@@ -731,27 +726,6 @@
       }
     );
 
-    unsubDirectory = fb.onSnapshot(
-      fb.collection(fb.db, "memberDirectory"),
-      (snapshot) => {
-        const rows = [];
-        snapshot.forEach((docSnap) => {
-          const d = docSnap.data();
-          rows.push(
-            Object.assign({ uid: docSnap.id, id: docSnap.id }, d)
-          );
-        });
-        rows.sort((a, b) =>
-          String(a.name || "").localeCompare(String(b.name || ""))
-        );
-        cloudDirectory = rows;
-        notify();
-      },
-      () => {
-        // Ignore if directory rules not deployed yet
-      }
-    );
-
     try {
       const ordersQuery = fb.query(
         fb.collection(fb.db, "productOrders"),
@@ -982,6 +956,29 @@
           );
         } catch {
           // Ignore inventory listener error
+        }
+
+        try {
+          unsubDirectory = fsMod.onSnapshot(
+            fsMod.collection(db, "memberDirectory"),
+            (snapshot) => {
+              const rows = [];
+              snapshot.forEach((docSnap) => {
+                const d = docSnap.data();
+                rows.push(Object.assign({ uid: docSnap.id, id: docSnap.id }, d));
+              });
+              rows.sort((a, b) =>
+                String(a.name || "").localeCompare(String(b.name || ""))
+              );
+              cloudDirectory = rows;
+              notify();
+            },
+            () => {
+              // Ignore if directory rules not deployed yet
+            }
+          );
+        } catch {
+          // Ignore directory listener error
         }
       } catch (err) {
         window.clearTimeout(startupWatchdog);

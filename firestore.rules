@@ -1098,7 +1098,7 @@ service cloud.firestore {
     // Publicly searchable directory of registered members (non-PII fields only).
     // Allows signed-in project leads to search and tag teammates without exposing private users/{uid} fields.
     match /memberDirectory/{uid} {
-      allow read: if isAuthenticated();
+      allow read: if true;
       allow create, update: if (isOwner(uid) || isDeveloperAdmin()) &&
                                isValidDirectoryMember(request.resource.data, uid);
       allow delete: if isOwner(uid) || isDeveloperAdmin();

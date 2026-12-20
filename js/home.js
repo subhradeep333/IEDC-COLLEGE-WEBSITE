@@ -1566,10 +1566,13 @@
         window.IEDCAuth.getSiteSettings().selectedSlugs) ||
         []
     );
-    let lastDirCount =
-      typeof window.IEDCAuth.getRegisteredMembers === "function"
-        ? window.IEDCAuth.getRegisteredMembers().length
-        : 0;
+    const getDirSig = () => {
+      if (typeof window.IEDCAuth.getRegisteredMembers !== "function") return "";
+      return window.IEDCAuth.getRegisteredMembers()
+        .map((m) => `${m.uid}:${(m.avatarImage || "").length}:${m.githubUrl || ""}`)
+        .join("|");
+    };
+    let lastDirSig = getDirSig();
     window.IEDCAuth.subscribe(() => {
       const nextCount = window.IEDCAuth.getAllProjects().length;
       const curSettings =
@@ -1578,14 +1581,13 @@
         {};
       const nextFeatured = curSettings.featuredSlug || "";
       const nextSelectedKey = JSON.stringify(curSettings.selectedSlugs || []);
-      const nextDirCount =
-        typeof window.IEDCAuth.getRegisteredMembers === "function"
-          ? window.IEDCAuth.getRegisteredMembers().length
-          : 0;
+      const nextDirSig = getDirSig();
+      const dirChanged = nextDirSig !== lastDirSig;
       if (
         nextCount !== lastKnownCount ||
         nextFeatured !== lastFeaturedSlug ||
-        nextSelectedKey !== lastSelectedKey
+        nextSelectedKey !== lastSelectedKey ||
+        dirChanged
       ) {
         lastKnownCount = nextCount;
         lastFeaturedSlug = nextFeatured;
@@ -1596,8 +1598,8 @@
         renderSelectedSpreads();
         renderGallery();
       }
-      if (nextDirCount !== lastDirCount) {
-        lastDirCount = nextDirCount;
+      if (dirChanged) {
+        lastDirSig = nextDirSig;
         renderPeopleRoster();
       }
     });
