@@ -272,15 +272,117 @@
     FIRESTORE_PROJECT_ALLOWED_KEYS.forEach((k) => {
       if (raw[k] !== undefined) clean[k] = raw[k];
     });
-    if (!clean.authorUid || clean.authorUid === "guest-session") {
-      if (fallbackUid) clean.authorUid = String(fallbackUid).slice(0, 128);
+    if (
+      fallbackUid &&
+      (!clean.authorUid ||
+        clean.authorUid === "guest-session" ||
+        String(clean.authorUid).startsWith("member-"))
+    ) {
+      clean.authorUid = String(fallbackUid).slice(0, 128);
     }
     clean.year = clampInt(clean.year, 2020, 2040, 2026);
+    clean.lessonsLearned =
+      typeof clean.lessonsLearned === "string"
+        ? clean.lessonsLearned.slice(0, 2000)
+        : "";
+    if (Array.isArray(clean.galleryImages)) {
+      clean.galleryImages = clean.galleryImages
+        .filter((g) => g && typeof g.src === "string" && g.src.trim())
+        .slice(0, 4)
+        .map((g) => ({
+          src: String(g.src).trim(),
+          caption: String(g.caption || "").trim().slice(0, 240),
+        }));
+    }
+    if (Array.isArray(clean.keySpecs)) {
+      clean.keySpecs = clean.keySpecs
+        .filter((s) => s && s.label && s.value)
+        .slice(0, 8)
+        .map((s) => ({
+          label: String(s.label).trim().slice(0, 80),
+          value: String(s.value).trim().slice(0, 160),
+        }));
+    }
+    if (Array.isArray(clean.bom)) {
+      clean.bom = clean.bom.slice(0, 20).map((b) => {
+        const item = {
+          partName: String((b && b.partName) || "Component").trim().slice(0, 120) || "Component",
+          partNumber: String((b && b.partNumber) || "PART-01").trim().slice(0, 80) || "PART-01",
+          category: String((b && b.category) || "General").trim().slice(0, 60) || "General",
+          quantity: clampInt(b && b.quantity, 1, 10000, 1),
+        };
+        if (b && b.notes) {
+          item.notes = String(b.notes).trim().slice(0, 300);
+        }
+        return item;
+      });
+    }
+    if (clean.links && typeof clean.links === "object") {
+      const linkAllowed = ["github", "schematic", "cad", "demoVideo"];
+      const nextLinks = {};
+      linkAllowed.forEach((lk) => {
+        const v = String(clean.links[lk] || "").trim().slice(0, 300);
+        if (/^https?:\/\/[^\s\\]+$/i.test(v)) {
+          nextLinks[lk] = v;
+        }
+      });
+      clean.links = nextLinks;
+    } else {
+      clean.links = {};
+    }
+    if (Array.isArray(clean.taggedMemberUids)) {
+      clean.taggedMemberUids = clean.taggedMemberUids
+        .map((u) => String(u || "").trim().slice(0, 128))
+        .filter(Boolean)
+        .slice(0, 10);
+    }
     if (clean.projectType === "commercial") {
       delete clean.academicReview;
+      if (clean.product && typeof clean.product === "object") {
+        const prodAllowed = [
+          "sku",
+          "productTitle",
+          "priceInr",
+          "unitLabel",
+          "stockCount",
+          "availability",
+          "validationStatus",
+          "listingStage",
+          "leadTime",
+          "warranty",
+          "minOrderQty",
+          "highlights",
+        ];
+        const nextProd = {};
+        prodAllowed.forEach((pk) => {
+          if (clean.product[pk] !== undefined) nextProd[pk] = clean.product[pk];
+        });
+        if (nextProd.priceInr !== undefined) {
+          nextProd.priceInr = Math.round(Math.max(0, Number(nextProd.priceInr) || 0));
+        }
+        if (nextProd.stockCount !== undefined) {
+          nextProd.stockCount = clampInt(nextProd.stockCount, 0, 100000, 0);
+        }
+        if (nextProd.minOrderQty !== undefined) {
+          nextProd.minOrderQty = clampInt(nextProd.minOrderQty, 1, 10000, 1);
+        }
+        if (Array.isArray(nextProd.highlights)) {
+          nextProd.highlights = nextProd.highlights
+            .map((h) => String(h || "").slice(0, 240))
+            .slice(0, 8);
+        }
+        clean.product = nextProd;
+      }
     } else {
       clean.projectType = "normal";
       delete clean.product;
+      if (clean.academicReview && typeof clean.academicReview === "object") {
+        clean.academicReview = {
+          stage: String(clean.academicReview.stage || "Pending Review").slice(0, 120),
+          outcome: String(clean.academicReview.outcome || "Regular Project Archive").slice(0, 120),
+          track: String(clean.academicReview.track || clean.domain || "Academic & Research").slice(0, 120),
+        };
+      }
     }
     if (Array.isArray(clean.team)) {
       const teamAllowed = ["name", "role", "department", "batchYear", "githubUrl", "uid"];
@@ -289,6 +391,10 @@
         teamAllowed.forEach((tk) => {
           if (m && m[tk] !== undefined) entry[tk] = m[tk];
         });
+        if (entry.githubUrl !== undefined) {
+          const gh = String(entry.githubUrl || "").trim().slice(0, 200);
+          entry.githubUrl = /^https?:\/\/[^\s\\]+$/i.test(gh) ? gh : "";
+        }
         entry.batchYear = clampInt(entry.batchYear, 2020, 2040, 2026);
         return entry;
       });
