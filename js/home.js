@@ -1556,7 +1556,11 @@
   renderGallery();
 
   if (window.IEDCAuth) {
-    let lastKnownCount = window.IEDCAuth.getAllProjects().length;
+    const getProjectsSig = () =>
+      window.IEDCAuth.getAllProjects()
+        .map((p) => `${p.slug}:${p.trackingStatus || ""}:${p.updatedAt || ""}`)
+        .join("|");
+    let lastProjectsSig = getProjectsSig();
     let lastFeaturedSlug =
       (window.IEDCAuth.getSiteSettings &&
         window.IEDCAuth.getSiteSettings().featuredSlug) ||
@@ -1574,7 +1578,7 @@
     };
     let lastDirSig = getDirSig();
     window.IEDCAuth.subscribe(() => {
-      const nextCount = window.IEDCAuth.getAllProjects().length;
+      const nextProjectsSig = getProjectsSig();
       const curSettings =
         (window.IEDCAuth.getSiteSettings &&
           window.IEDCAuth.getSiteSettings()) ||
@@ -1584,12 +1588,12 @@
       const nextDirSig = getDirSig();
       const dirChanged = nextDirSig !== lastDirSig;
       if (
-        nextCount !== lastKnownCount ||
+        nextProjectsSig !== lastProjectsSig ||
         nextFeatured !== lastFeaturedSlug ||
         nextSelectedKey !== lastSelectedKey ||
         dirChanged
       ) {
-        lastKnownCount = nextCount;
+        lastProjectsSig = nextProjectsSig;
         lastFeaturedSlug = nextFeatured;
         lastSelectedKey = nextSelectedKey;
         renderHeroMetrics();

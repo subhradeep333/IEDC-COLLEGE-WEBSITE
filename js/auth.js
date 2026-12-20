@@ -2899,9 +2899,13 @@
             project.cloudError = "Sign in to sync this submission to other devices.";
             return { ok: false, error: project.cloudError };
           }
-          const firestoreProject = Object.assign({}, project, {
-            authorUid: authUid,
-          });
+          const firestoreProject = JSON.parse(
+            JSON.stringify(
+              Object.assign({}, project, {
+                authorUid: authUid,
+              })
+            )
+          );
           delete firestoreProject.authorEmail;
           delete firestoreProject.cloudSynced;
           delete firestoreProject.cloudError;
@@ -3680,24 +3684,29 @@
       }
       nextProj.updatedAt = new Date().toISOString();
 
-      commit((prev) => ({
-        ...prev,
-        submittedBuilds: prev.submittedBuilds.map((b) =>
-          b.slug === cleanSlug ? nextProj : b
-        ),
-      }));
-
       if (cloudConfigured && fbServices && fbServices.setDoc) {
         try {
-          const fsPayload = Object.assign({}, nextProj);
+          const fsPayload = JSON.parse(JSON.stringify(nextProj));
           delete fsPayload.authorEmail;
           delete fsPayload.cloudSynced;
           delete fsPayload.cloudError;
           delete fsPayload.cloudPromise;
+          if (!fsPayload.authorUid || fsPayload.authorUid === "guest-session") {
+            const authUid =
+              fbServices.auth &&
+              fbServices.auth.currentUser &&
+              fbServices.auth.currentUser.uid;
+            if (authUid) fsPayload.authorUid = authUid;
+          }
           await fbServices.setDoc(
             fbServices.doc(fbServices.db, "projects", cleanSlug),
             fsPayload
           );
+          nextProj.cloudSynced = true;
+          cloudProjects = [
+            Object.assign({}, fsPayload),
+            ...cloudProjects.filter((b) => b.slug !== cleanSlug),
+          ];
         } catch (err) {
           return {
             ok: false,
@@ -3705,6 +3714,13 @@
           };
         }
       }
+      commit((prev) => ({
+        ...prev,
+        submittedBuilds: prev.submittedBuilds.map((b) =>
+          b.slug === cleanSlug ? nextProj : b
+        ),
+      }));
+      notify();
       return { ok: true, project: nextProj };
     }
 
