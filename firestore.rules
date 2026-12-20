@@ -502,26 +502,22 @@ service cloud.firestore {
       return 'accountType' in callerData &&
              callerData.accountType == 'faculty' &&
              (('facultyApproved' in callerData && callerData.facultyApproved == true) ||
-              (hasSafeVerifiedTokenEmail() &&
+              (hasSafeTokenEmail() &&
                exists(/databases/$(database)/documents/facultyAllowlist/$(request.auth.token.email.lower()))));
     }
 
-    // Check if the caller is an approved faculty member with a verified email
+    // Check if the caller is an approved faculty member
     function isApprovedFaculty() {
       return isAuthenticated() &&
-             'email_verified' in request.auth.token &&
-             request.auth.token.email_verified == true &&
              exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
              isApprovedFacultyProfile(
                get(/databases/$(database)/documents/users/$(request.auth.uid)).data
              );
     }
 
-    // Verify token contains a safe, non-empty verified email string without path separators
-    function hasSafeVerifiedTokenEmail() {
+    // Verify token contains a safe, non-empty email string without path separators
+    function hasSafeTokenEmail() {
       return isAuthenticated() &&
-             'email_verified' in request.auth.token &&
-             request.auth.token.email_verified == true &&
              'email' in request.auth.token &&
              request.auth.token.email is string &&
              request.auth.token.email.size() >= 3 &&
@@ -535,12 +531,10 @@ service cloud.firestore {
              callerData.developerAdmin == true;
     }
 
-    // Check if the caller is a Developer Admin (requires verified email; bootstrap email, adminAllowlist, or user profile flag)
+    // Check if the caller is a Developer Admin (bootstrap email, adminAllowlist, or user profile flag)
     function isDeveloperAdmin() {
       return isAuthenticated() &&
-             'email_verified' in request.auth.token &&
-             request.auth.token.email_verified == true &&
-             ((hasSafeVerifiedTokenEmail() &&
+             ((hasSafeTokenEmail() &&
                (request.auth.token.email.lower() in [
                   'subradeeproychowdhury@gmail.com'
                 ] ||

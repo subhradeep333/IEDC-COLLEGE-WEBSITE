@@ -1253,13 +1253,8 @@
       )
         .trim()
         .toLowerCase();
-      const emailVerified = Boolean(
-        isActiveCloudUser && authCurrent
-          ? authCurrent.emailVerified
-          : user.emailVerified
-      );
       const isListedDev = Boolean(email && DEVELOPER_ADMIN_EMAILS.includes(email));
-      return Boolean(emailVerified && (isListedDev || hasFlag));
+      return Boolean(isListedDev || hasFlag);
     }
     const email = String(user.email || "").trim().toLowerCase();
     const isListedDev = Boolean(email && DEVELOPER_ADMIN_EMAILS.includes(email));
@@ -1300,7 +1295,7 @@
     if (isDeveloperAdmin(user)) return true;
     if (user.accountType !== "faculty") return false;
     if (cloudConfigured) {
-      return Boolean(user.emailVerified && user.facultyApproved);
+      return Boolean(user.facultyApproved);
     }
     return true;
   }
@@ -1371,13 +1366,6 @@
       await readyPromise;
       if (!fbServices) {
         return { ok: false, error: "Firebase SDK not ready." };
-      }
-      if (!user.emailVerified) {
-        return {
-          ok: false,
-          needsEmailVerification: true,
-          error: "Verify your email address before updating site settings.",
-        };
       }
       try {
         const settingsRef = fbServices.doc(fbServices.db, "siteSettings", "global");
@@ -3160,7 +3148,7 @@
     if (isDeveloperAdmin(user)) return true;
     if (user.accountType !== "faculty") return false;
     if (cloudConfigured) {
-      return Boolean(user.emailVerified && user.facultyApproved);
+      return Boolean(user.facultyApproved);
     }
     return true;
   }
@@ -3206,13 +3194,6 @@
       await readyPromise;
       if (!fbServices) {
         return { ok: false, error: "Firebase SDK not ready." };
-      }
-      if (!user.emailVerified) {
-        return {
-          ok: false,
-          needsEmailVerification: true,
-          error: "Verify your email address before updating lab inventory.",
-        };
       }
       try {
         await fbServices.setDoc(
@@ -3390,14 +3371,6 @@
       if (!fbServices) {
         return { ok: false, error: "Firebase SDK not ready.", students: [] };
       }
-      if (!user.emailVerified) {
-        return {
-          ok: false,
-          needsEmailVerification: true,
-          error: "Verify your official faculty email address before reviewing student ID cards.",
-          students: [],
-        };
-      }
       try {
         const q = fbServices.query(
           fbServices.collection(fbServices.db, "users"),
@@ -3454,13 +3427,6 @@
       await readyPromise;
       if (!fbServices) {
         return { ok: false, error: "Firebase SDK not ready." };
-      }
-      if (!user.emailVerified) {
-        return {
-          ok: false,
-          needsEmailVerification: true,
-          error: "Verify your email address before reviewing student ID cards.",
-        };
       }
       try {
         const targetRef = fbServices.doc(fbServices.db, "users", studentUid);
