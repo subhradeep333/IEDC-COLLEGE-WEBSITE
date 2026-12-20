@@ -2012,6 +2012,18 @@
           return;
         }
         if (window.IEDCAuth) {
+          if (
+            window.IEDCAuth.isCloudEnabled &&
+            window.IEDCAuth.isCloudEnabled() &&
+            !window.IEDCAuth.getUser()
+          ) {
+            if (errEl) {
+              errEl.innerHTML = `${ICONS.alertCircle("size-3.5 shrink-0")}<span>Sign in first (<a href="login.html" class="underline font-semibold">Sign In</a>) so your project saves to the Firebase database and is visible everywhere.</span>`;
+              errEl.classList.remove("hidden");
+              errEl.classList.add("flex");
+            }
+            return;
+          }
           publishedResult = window.IEDCAuth.addSubmittedBuild(
             Object.assign({}, wizardDraft, {
               architectureSummary:
@@ -2020,8 +2032,19 @@
           );
           renderToolkitTabs();
           if (publishedResult && publishedResult.cloudPromise) {
-            publishedResult.cloudPromise.then(() => {
-              renderToolkitTabs();
+            publishedResult.cloudPromise.then((cloudRes) => {
+              if (cloudRes && cloudRes.ok === false) {
+                publishedResult = null;
+                renderToolkitTabs();
+                const nextErrEl = document.getElementById("wizard-error");
+                if (nextErrEl) {
+                  nextErrEl.innerHTML = `${ICONS.alertCircle("size-3.5 shrink-0")}<span>${escapeHtml(cloudRes.error || "Unable to save project to Firebase database.")}</span>`;
+                  nextErrEl.classList.remove("hidden");
+                  nextErrEl.classList.add("flex");
+                }
+              } else {
+                renderToolkitTabs();
+              }
             });
           }
         }

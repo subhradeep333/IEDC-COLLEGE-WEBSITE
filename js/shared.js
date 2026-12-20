@@ -2897,13 +2897,30 @@
           availability: data.get("availability"),
           sku: data.get("sku"),
         });
-        mediaState.coverImage = PROJECT_IMAGE_PRESETS[0].src;
-        mediaState.coverCaption = "";
-        mediaState.galleryImages = [];
-        teamState.taggedMembers = [];
-        createdBuild = created;
-        render();
-        if (typeof opts.onSuccess === "function") opts.onSuccess(created);
+        if (created && created.cloudPromise) {
+          created.cloudPromise.then(() => {
+            if (created.cloudError) {
+              createdBuild = created;
+              render();
+              return;
+            }
+            mediaState.coverImage = PROJECT_IMAGE_PRESETS[0].src;
+            mediaState.coverCaption = "";
+            mediaState.galleryImages = [];
+            teamState.taggedMembers = [];
+            createdBuild = created;
+            render();
+            if (typeof opts.onSuccess === "function") opts.onSuccess(created);
+          });
+        } else {
+          mediaState.coverImage = PROJECT_IMAGE_PRESETS[0].src;
+          mediaState.coverCaption = "";
+          mediaState.galleryImages = [];
+          teamState.taggedMembers = [];
+          createdBuild = created;
+          render();
+          if (typeof opts.onSuccess === "function") opts.onSuccess(created);
+        }
       });
     }
 

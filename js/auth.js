@@ -2732,7 +2732,7 @@
         builder.department ||
         "ECE").slice(0, 120),
       batchYear: clampInt(builder.batchYear, 2020, 2040, 2026),
-      githubUrl: /^https?:\/\//i.test(String((input.githubUrl && input.githubUrl.trim()) || builder.githubUrl || ""))
+      githubUrl: /^https?:\/\/[^\s\\]+$/i.test(String((input.githubUrl && input.githubUrl.trim()) || builder.githubUrl || ""))
         ? String((input.githubUrl && input.githubUrl.trim()) || builder.githubUrl).trim().slice(0, 200)
         : "",
     };
@@ -2786,7 +2786,7 @@
       ["demoVideo", input.demoVideoUrl],
     ].forEach(([key, rawVal]) => {
       const cleaned = String(rawVal || "").trim().slice(0, 300);
-      if (/^https?:\/\//i.test(cleaned)) {
+      if (/^https?:\/\/[^\s\\]+$/i.test(cleaned)) {
         customLinks[key] = cleaned;
       }
     });
@@ -2794,7 +2794,7 @@
     const extraBom = [];
     if (input.sensors && String(input.sensors).trim()) {
       extraBom.push({
-        partName: String(input.sensors).trim(),
+        partName: String(input.sensors).trim().slice(0, 120),
         partNumber: "SNS-ARRAY-01",
         category: "Sensor",
         quantity: 1,
@@ -2933,12 +2933,6 @@
       };
     }
 
-    commit((prev) =>
-      Object.assign({}, prev, {
-        submittedBuilds: [project, ...prev.submittedBuilds],
-      })
-    );
-
     if (cloudConfigured) {
       project.cloudSynced = false;
       project.cloudError = "";
@@ -2951,7 +2945,7 @@
             fbServices.auth.currentUser &&
             fbServices.auth.currentUser.uid;
           if (!authUid || !fbServices.setDoc || !fbServices.doc || !fbServices.db) {
-            project.cloudError = "Sign in to sync this submission to other devices.";
+            project.cloudError = "Sign in to save your project to the Firebase database.";
             return { ok: false, error: project.cloudError };
           }
           const firestoreProject = sanitizeProjectForFirestore(project, authUid);
@@ -2967,23 +2961,27 @@
           ];
           commit((prev) =>
             Object.assign({}, prev, {
-              submittedBuilds: prev.submittedBuilds.map((b) =>
-                b.slug === project.slug
-                  ? Object.assign({}, b, { authorUid: authUid, cloudSynced: true })
-                  : b
-              ),
+              submittedBuilds: [
+                Object.assign({}, project, { authorUid: authUid, cloudSynced: true }),
+                ...prev.submittedBuilds.filter((b) => b.slug !== project.slug),
+              ],
             })
           );
           return { ok: true };
         } catch (err) {
           project.cloudError = formatFirebaseError(
             err,
-            "Saved locally; Firestore publish failed."
+            "Unable to save project to Firebase database."
           );
           return { ok: false, error: project.cloudError };
         }
       })();
     } else {
+      commit((prev) =>
+        Object.assign({}, prev, {
+          submittedBuilds: [project, ...prev.submittedBuilds],
+        })
+      );
       project.cloudSynced = true;
       project.cloudPromise = Promise.resolve({ ok: true });
     }
