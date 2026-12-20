@@ -912,13 +912,27 @@
         <img
           src="${escapeHtml(safeLogo)}"
           alt="${safeTitle} logo"
+          data-logo-fallback
           class="shrink-0 rounded-md border border-border object-contain"
           style="${imgStyle}"
-          onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='inline-flex';"
         />
         ${fallbackMarkup}
       </span>
     `;
+  }
+
+  function bindLogoFallbacks(root) {
+    if (!root) return;
+    root.querySelectorAll("img[data-logo-fallback]").forEach((img) => {
+      if (img.dataset.fallbackBound === "1") return;
+      img.dataset.fallbackBound = "1";
+      img.addEventListener("error", () => {
+        img.style.display = "none";
+        if (img.nextElementSibling) {
+          img.nextElementSibling.style.display = "inline-flex";
+        }
+      });
+    });
   }
 
   function renderInstitutionLogos(sizeClass, { isFooter = false } = {}) {
@@ -1125,6 +1139,7 @@
       </div>
       <div class="site-scroll-progress" aria-hidden="true"></div>
     `;
+    bindLogoFallbacks(header);
 
     let drawerPortal = document.getElementById("mobile-drawer-portal");
     if (!drawerPortal) {
@@ -1184,6 +1199,7 @@
         </div>
       </aside>
     `;
+    bindLogoFallbacks(drawerPortal);
 
     const dialog = ensureCommandDialog();
     const cmdDesk = document.getElementById("cmd-trigger-desktop");
@@ -1522,6 +1538,7 @@
         </div>
       </div>
     `;
+    bindLogoFallbacks(footer);
   }
 
   function renderBenchGrid(containerId) {

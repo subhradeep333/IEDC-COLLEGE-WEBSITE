@@ -149,12 +149,14 @@
   let cloudSavedSlugs = [];
   let cloudSavedNotes = {};
   let cloudBookings = [];
+  let cloudProductOrders = [];
   let cloudProjects = [];
   let cloudDirectory = [];
   let cloudSiteSettings = null;
   let cloudInventory = {};
   let unsubUserDoc = null;
   let unsubBookings = null;
+  let unsubProductOrders = null;
   let unsubProjects = null;
   let unsubDirectory = null;
   let unsubSiteSettings = null;
@@ -228,6 +230,10 @@
     if (unsubBookings) {
       unsubBookings();
       unsubBookings = null;
+    }
+    if (unsubProductOrders) {
+      unsubProductOrders();
+      unsubProductOrders = null;
     }
     if (unsubDirectory) {
       unsubDirectory();
@@ -732,6 +738,32 @@
         // Ignore if directory rules not deployed yet
       }
     );
+
+    try {
+      const ordersQuery = fb.query(
+        fb.collection(fb.db, "productOrders"),
+        fb.where("buyerUid", "==", firebaseUser.uid)
+      );
+      unsubProductOrders = fb.onSnapshot(
+        ordersQuery,
+        (snapshot) => {
+          const rows = [];
+          snapshot.forEach((docSnap) => {
+            rows.push(Object.assign({ id: docSnap.id }, docSnap.data()));
+          });
+          rows.sort((a, b) =>
+            String(b.createdAt || "").localeCompare(String(a.createdAt || ""))
+          );
+          cloudProductOrders = rows;
+          notify();
+        },
+        () => {
+          // Ignore if productOrders rules are pending deploy
+        }
+      );
+    } catch {
+      // Ignore query setup error
+    }
   }
 
   let readyResolve;
@@ -808,6 +840,7 @@
             cloudSavedSlugs = [];
             cloudSavedNotes = {};
             cloudBookings = [];
+            cloudProductOrders = [];
             fbReady = true;
             readyResolve(true);
             notify();
@@ -1285,7 +1318,22 @@
   }
 
   function getProductOrders() {
-    return Array.isArray(state.productOrders) ? state.productOrders : [];
+    const localOrders = Array.isArray(state.productOrders)
+      ? state.productOrders
+      : [];
+    if (cloudConfigured && cloudUser) {
+      const map = new Map();
+      cloudProductOrders.forEach((o) => {
+        if (o && o.id) map.set(o.id, o);
+      });
+      localOrders.forEach((o) => {
+        if (o && o.id && !map.has(o.id)) map.set(o.id, o);
+      });
+      return Array.from(map.values()).sort((a, b) =>
+        String(b.createdAt || "").localeCompare(String(a.createdAt || ""))
+      );
+    }
+    return localOrders;
   }
 
   function placeProductOrder(input) {
