@@ -1120,7 +1120,12 @@
         `;
       }
     } else {
-      const totalPhotos = 1 + (Array.isArray(wizardDraft.galleryImages) ? wizardDraft.galleryImages.length : 0);
+      const projectPhotos = 1 + (Array.isArray(wizardDraft.galleryImages) ? wizardDraft.galleryImages.length : 0);
+      const productPhotos = isCommercial
+        ? (wizardDraft.productCoverImage ? 1 : 0) +
+          (Array.isArray(wizardDraft.productGalleryImages) ? wizardDraft.productGalleryImages.length : 0)
+        : 0;
+      const totalPhotos = projectPhotos + productPhotos;
       fieldsHtml = `
         <div class="rounded-lg border border-border bg-background p-4 text-xs space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2">
@@ -1531,7 +1536,7 @@
           isSubmittingWizard = false;
           if (cloudRes && cloudRes.ok === false) {
             renderToolkitTabs();
-            const nextErrEl = document.getElementById("wizard-error");
+            const nextErrEl = document.getElementById("wizard-err-banner");
             if (nextErrEl) {
               nextErrEl.innerHTML = `${ICONS.alertCircle("size-3.5 shrink-0")}<span>${escapeHtml(cloudRes.error || "Unable to save project to Firebase database.")}</span>`;
               nextErrEl.classList.remove("hidden");

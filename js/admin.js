@@ -670,7 +670,7 @@
                       <div class="min-w-0">
                         <p class="font-mono text-[11px] font-semibold text-lab">${escapeHtml(ord.id)} · ${escapeHtml(ord.sku || "")}</p>
                         <p class="font-heading text-sm font-semibold text-foreground">${escapeHtml(ord.productTitle)}</p>
-                        <p class="font-mono text-[11px] text-muted-foreground">${escapeHtml(ord.buyerName)} (${escapeHtml(ord.buyerEmail)}) · Qty ${escapeHtml(ord.quantity)} · ${escapeHtml(formatPriceInr(ord.totalInr))}</p>
+                        <p class="font-mono text-[11px] text-muted-foreground">${escapeHtml(ord.buyerName)} (${escapeHtml(ord.buyerEmail)}) · Qty ${escapeHtml(ord.quantity)} · ${Number(ord.totalInr || 0) > 0 ? escapeHtml(formatPriceInr(ord.totalInr)) : "On Request"}</p>
                       </div>
                       <button type="button" data-admin-del-ord="${escapeHtml(ord.id)}" class="inline-flex h-7 shrink-0 cursor-pointer items-center rounded-sm border border-border px-2 text-xs text-muted-foreground hover:text-destructive">Cancel</button>
                     </div>

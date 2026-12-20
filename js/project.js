@@ -216,6 +216,27 @@
 
         <div class="flex flex-col items-start gap-2 lg:items-end">
           <div class="flex flex-wrap items-center gap-2">
+            ${(() => {
+              const cu = window.IEDCAuth ? window.IEDCAuth.getUser() : null;
+              const isOwn = Boolean(cu && project.authorUid && (cu.uid === project.authorUid || cu.id === project.authorUid));
+              const canResubmit = isOwn && project.trackingStatus !== "Approved" && project.trackingStatus !== "Published";
+              return canResubmit
+                ? `<button
+                    type="button"
+                    id="resubmit-dossier-btn"
+                    class="inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-sm border border-copper/40 bg-copper-soft/55 px-2.5 py-1 font-mono text-xs font-medium text-copper shadow-2xs transition-colors hover:bg-copper hover:text-white disabled:opacity-60"
+                  >
+                    ${ICONS.rotateCcw("size-3.5")}
+                    <span>Re-submit</span>
+                  </button>
+                  <a
+                    href="lab.html?resubmit=${encodeURIComponent(project.slug)}#submit"
+                    class="inline-flex min-h-[34px] items-center gap-1.5 rounded-sm border border-border bg-card px-2.5 py-1 text-xs font-medium text-foreground shadow-2xs transition-colors hover:border-lab/40 hover:text-lab"
+                  >
+                    <span>Edit &amp; Re-submit</span>
+                  </a>`
+                : "";
+            })()}
             ${saveButtonHtml(project.slug, project.title, true)}
             <button
               type="button"
@@ -226,6 +247,7 @@
               <span>Copy Link</span>
             </button>
           </div>
+          <p id="resubmit-dossier-status" role="status" aria-live="polite" class="hidden font-mono text-[11px]"></p>
           ${
             externalLinks.length > 0
               ? `
@@ -322,13 +344,13 @@
               <span class="rounded-xs border border-border bg-card px-2 py-0.5 font-mono text-[0.6875rem] text-foreground">${escapeHtml(project.product.sku)}</span>
             </div>
             <div class="flex items-baseline justify-between gap-2">
-              <span class="font-heading text-2xl font-bold tabular-nums text-foreground">₹${escapeHtml(Number(project.product.priceInr || 0).toLocaleString("en-IN"))}</span>
+              <span class="font-heading text-2xl font-bold tabular-nums text-foreground">${Number(project.product.priceInr || 0) > 0 ? `₹${escapeHtml(Number(project.product.priceInr || 0).toLocaleString("en-IN"))}` : "On Request"}</span>
               <span class="font-mono text-xs font-medium text-lab">${escapeHtml(project.product.availability === "In Stock" ? `${project.product.stockCount} in stock` : project.product.availability)}</span>
             </div>
             <p class="text-xs text-muted-foreground">${escapeHtml(project.product.leadTime || "Lab validated hardware")} · ${escapeHtml(project.product.warranty || "IEDC support")}</p>
             <a href="products.html?buy=${encodeURIComponent(project.slug)}" class="inline-flex h-10 items-center justify-center gap-1.5 rounded-md bg-primary px-4 text-xs font-medium text-primary-foreground transition-colors hover:bg-lab">
               ${ICONS.shoppingBag("size-3.5")}
-              <span>Order Product in Marketplace</span>
+              <span>${Number(project.product.priceInr || 0) > 0 ? "Order Product in Marketplace" : "Request Product in Marketplace"}</span>
             </a>
           </div>
         `
@@ -512,6 +534,31 @@
   bindSaveButtons(root);
 
   // Copy dossier link
+  const resubmitBtn = document.getElementById("resubmit-dossier-btn");
+  const resubmitStatusEl = document.getElementById("resubmit-dossier-status");
+  if (resubmitBtn && window.IEDCAuth && typeof window.IEDCAuth.resubmitBuild === "function") {
+    resubmitBtn.addEventListener("click", async () => {
+      resubmitBtn.disabled = true;
+      resubmitBtn.innerHTML = `${ICONS.rotateCcw("size-3.5")}<span>Re-submitting…</span>`;
+      if (resubmitStatusEl) {
+        resubmitStatusEl.classList.add("hidden");
+      }
+      const res = await window.IEDCAuth.resubmitBuild(project.slug);
+      resubmitBtn.disabled = false;
+      resubmitBtn.innerHTML = `${ICONS.rotateCcw("size-3.5")}<span>Re-submit</span>`;
+      if (resubmitStatusEl) {
+        resubmitStatusEl.classList.remove("hidden", "text-lab", "text-destructive");
+        if (res && res.ok) {
+          resubmitStatusEl.classList.add("text-lab");
+          resubmitStatusEl.textContent = "Re-submitted to Firebase for Developer Admin approval.";
+        } else {
+          resubmitStatusEl.classList.add("text-destructive");
+          resubmitStatusEl.textContent = (res && res.error) || "Unable to re-submit project.";
+        }
+      }
+    });
+  }
+
   const copyLinkBtn = document.getElementById("copy-dossier-link");
   if (copyLinkBtn) {
     copyLinkBtn.addEventListener("click", async () => {

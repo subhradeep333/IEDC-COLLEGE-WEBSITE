@@ -1019,7 +1019,7 @@
                           <div class="min-w-0">
                             <p class="font-mono text-[0.6875rem] font-semibold text-lab">${escapeHtml(ord.id)} · ${escapeHtml(ord.sku || "")}</p>
                             <a href="project.html?slug=${encodeURIComponent(ord.slug)}" class="block truncate font-heading text-sm font-semibold text-foreground hover:text-lab">${escapeHtml(ord.productTitle)}</a>
-                            <p class="mt-0.5 font-mono text-[0.6875rem] text-muted-foreground">Qty ${escapeHtml(String(ord.quantity))} · ${escapeHtml(formatPriceInr(ord.totalInr))}</p>
+                            <p class="mt-0.5 font-mono text-[0.6875rem] text-muted-foreground">Qty ${escapeHtml(String(ord.quantity))} · ${Number(ord.totalInr || 0) > 0 ? escapeHtml(formatPriceInr(ord.totalInr)) : "On Request"}</p>
                           </div>
                           <button type="button" data-cancel-product-order="${escapeHtml(ord.id)}" class="inline-flex h-7 shrink-0 cursor-pointer items-center rounded-sm border border-border px-2 text-xs text-muted-foreground hover:text-destructive">Cancel</button>
                         </div>

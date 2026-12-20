@@ -463,7 +463,7 @@
         <div class="flex items-center justify-between gap-2 rounded-sm border border-copper/30 bg-copper-soft/50 px-2.5 py-1.5 text-xs">
           <span class="inline-flex items-center gap-1.5 font-mono text-[0.6875rem] font-semibold text-copper">
             ${ICONS.tag("size-3 shrink-0")}
-            <span>${escapeHtml(formatPrice(project.product.priceInr))}</span>
+            <span>${Number(project.product.priceInr || 0) > 0 ? escapeHtml(formatPrice(project.product.priceInr)) : "On Request"}</span>
           </span>
           <span class="font-mono text-[0.6875rem] text-foreground">
             ${escapeHtml(

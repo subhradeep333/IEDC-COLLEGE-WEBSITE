@@ -2784,7 +2784,7 @@
         cloudPromise: Promise.resolve({ ok: false, error: msg }),
       };
     }
-    const baseSlug = slugifyTitle(input.title);
+    const baseSlug = slugifyTitle(input.title) || "project";
     const uniqueSlug = baseSlug + "-" + Date.now().toString(36).slice(-4);
     const titleStr = String(input.title || "").trim().slice(0, 140);
     const coverImage =
