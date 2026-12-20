@@ -1337,47 +1337,91 @@
   }
 
   const user = window.IEDCAuth ? window.IEDCAuth.getUser() : null;
-  const urlTypeParam = new URLSearchParams(window.location.search).get("type");
-  const initialProjectType =
-    urlTypeParam === "commercial"
+  const labSearchParams = new URLSearchParams(window.location.search);
+  const urlTypeParam = labSearchParams.get("type");
+  const resubmitSlug = (labSearchParams.get("resubmit") || "").trim();
+  const resubmitSource =
+    resubmitSlug && window.IEDCAuth && typeof window.IEDCAuth.getSubmittedBuilds === "function"
+      ? window.IEDCAuth.getSubmittedBuilds().find((b) => b && b.slug === resubmitSlug) || null
+      : null;
+  const initialProjectType = resubmitSource
+    ? resubmitSource.projectType === "commercial"
+      ? "commercial"
+      : "normal"
+    : urlTypeParam === "commercial"
       ? "commercial"
       : urlTypeParam === "normal" || urlTypeParam === "regular"
         ? "normal"
         : "";
   const wizardDraft = {
     projectType: initialProjectType,
-    title: "",
-    domain: initialProjectType === "commercial" ? COMMERCIAL_CATEGORIES[0] : REGULAR_CATEGORIES[0],
-    status: initialProjectType === "commercial" ? "Deployed" : "Prototype",
-    year: 2026,
-    tagline: "",
-    problemStatement: "",
-    teamLeader: (user && user.name) || "",
-    department: (user && user.department) || "Electronics & Communication Engineering (ECE)",
-    semester: "S6 · IEDC",
-    mentor: "",
-    primaryPlatform: "",
+    title: (resubmitSource && resubmitSource.title) || "",
+    domain:
+      (resubmitSource && resubmitSource.domain) ||
+      (initialProjectType === "commercial" ? COMMERCIAL_CATEGORIES[0] : REGULAR_CATEGORIES[0]),
+    status:
+      (resubmitSource && resubmitSource.status) ||
+      (initialProjectType === "commercial" ? "Deployed" : "Prototype"),
+    year: (resubmitSource && resubmitSource.year) || 2026,
+    tagline: (resubmitSource && resubmitSource.tagline) || "",
+    problemStatement: (resubmitSource && resubmitSource.problemStatement) || "",
+    teamLeader:
+      (resubmitSource && (resubmitSource.authorName || (resubmitSource.team && resubmitSource.team[0] && resubmitSource.team[0].name))) ||
+      (user && user.name) ||
+      "",
+    department:
+      (resubmitSource && resubmitSource.team && resubmitSource.team[0] && resubmitSource.team[0].department) ||
+      (user && user.department) ||
+      "Electronics & Communication Engineering (ECE)",
+    semester: (resubmitSource && resubmitSource.semester) || "S6 · IEDC",
+    mentor: (resubmitSource && resubmitSource.mentor) || "",
+    primaryPlatform: (resubmitSource && resubmitSource.primaryPlatform) || "",
     sensors: "",
     softwareStack: "",
-    keySpecLabel: "Key Specification",
-    keySpecValue: "",
-    priceInr: "",
-    stockCount: "",
+    keySpecLabel:
+      (resubmitSource && resubmitSource.keySpecs && resubmitSource.keySpecs[0] && resubmitSource.keySpecs[0].label) ||
+      "Key Specification",
+    keySpecValue:
+      (resubmitSource && resubmitSource.keySpecs && resubmitSource.keySpecs[0] && resubmitSource.keySpecs[0].value) ||
+      "",
+    priceInr:
+      resubmitSource && resubmitSource.product && resubmitSource.product.priceInr !== undefined
+        ? String(resubmitSource.product.priceInr)
+        : "",
+    stockCount:
+      resubmitSource && resubmitSource.product && resubmitSource.product.stockCount !== undefined
+        ? String(resubmitSource.product.stockCount)
+        : "",
     customization: "Customization Available",
-    orderOption: "Direct Order",
-    availability: "Made to Order",
-    sku: "",
-    leadTime: "5–7 business days",
-    warranty: "6-month IEDC lab warranty",
-    githubUrl: "",
-    schematicUrl: "",
-    cadUrl: "",
-    demoVideoUrl: "",
-    architectureSummary: "",
-    lessonsLearned: "",
-    coverImage: "images/projects/autonomous-warehouse-rover.jpg",
-    coverCaption: "",
-    galleryImages: [],
+    orderOption:
+      (resubmitSource && resubmitSource.product && resubmitSource.product.listingStage) ||
+      "Direct Order",
+    availability:
+      (resubmitSource && resubmitSource.product && resubmitSource.product.availability) ||
+      "Made to Order",
+    sku: (resubmitSource && resubmitSource.product && resubmitSource.product.sku) || "",
+    leadTime:
+      (resubmitSource && resubmitSource.product && resubmitSource.product.leadTime) ||
+      "5–7 business days",
+    warranty:
+      (resubmitSource && resubmitSource.product && resubmitSource.product.warranty) ||
+      "6-month IEDC lab warranty",
+    githubUrl: (resubmitSource && resubmitSource.links && resubmitSource.links.github) || "",
+    schematicUrl: (resubmitSource && resubmitSource.links && resubmitSource.links.schematic) || "",
+    cadUrl: (resubmitSource && resubmitSource.links && resubmitSource.links.cad) || "",
+    demoVideoUrl: (resubmitSource && resubmitSource.links && resubmitSource.links.demoVideo) || "",
+    architectureSummary: (resubmitSource && resubmitSource.architectureSummary) || "",
+    lessonsLearned: (resubmitSource && resubmitSource.lessonsLearned) || "",
+    coverImage:
+      (resubmitSource && resubmitSource.coverImage) ||
+      "images/projects/autonomous-warehouse-rover.jpg",
+    coverCaption:
+      (resubmitSource && resubmitSource.galleryImages && resubmitSource.galleryImages[0] && resubmitSource.galleryImages[0].caption) ||
+      "",
+    galleryImages:
+      resubmitSource && Array.isArray(resubmitSource.galleryImages)
+        ? resubmitSource.galleryImages.slice(1)
+        : [],
     taggedMembers: [],
     agreedOriginal: false,
   };

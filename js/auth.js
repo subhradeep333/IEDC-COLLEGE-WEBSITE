@@ -2977,6 +2977,85 @@
     return project;
   }
 
+  async function resubmitBuild(slug) {
+    const cleanSlug = String(slug || "").trim();
+    if (!cleanSlug) return { ok: false, error: "Invalid project slug." };
+    const existing = getSubmittedBuilds().find((b) => b && b.slug === cleanSlug);
+    if (!existing) {
+      return { ok: false, error: "Submitted project not found." };
+    }
+    const actor = getUser();
+    if (!actor) {
+      return { ok: false, error: "Sign in first to re-submit this project." };
+    }
+
+    const nextBuild = Object.assign({}, existing, {
+      trackingStatus: "Pending Review",
+      updatedAt: new Date().toISOString(),
+    });
+    if (nextBuild.projectType === "commercial" && nextBuild.product) {
+      nextBuild.product = Object.assign({}, nextBuild.product, {
+        validationStatus: "Pending Review",
+      });
+    } else if (nextBuild.academicReview) {
+      nextBuild.academicReview = Object.assign({}, nextBuild.academicReview, {
+        stage: "Pending Review",
+      });
+    }
+
+    if (cloudConfigured) {
+      await readyPromise;
+      const authUid =
+        fbServices &&
+        fbServices.auth &&
+        fbServices.auth.currentUser &&
+        fbServices.auth.currentUser.uid;
+      if (!authUid || !fbServices.setDoc || !fbServices.doc || !fbServices.db) {
+        return {
+          ok: false,
+          error: cloudInitError || "Sign in to sync this project to Firebase.",
+        };
+      }
+      if (
+        existing.authorUid &&
+        existing.authorUid !== "guest-session" &&
+        existing.authorUid !== authUid &&
+        !isDeveloperAdmin(actor)
+      ) {
+        return { ok: false, error: "You can only re-submit your own project." };
+      }
+      try {
+        const fsPayload = sanitizeProjectForFirestore(nextBuild, authUid);
+        await fbServices.setDoc(
+          fbServices.doc(fbServices.db, "projects", cleanSlug),
+          fsPayload
+        );
+        nextBuild.authorUid = fsPayload.authorUid;
+        nextBuild.cloudSynced = true;
+        cloudProjects = [
+          Object.assign({}, fsPayload),
+          ...cloudProjects.filter((p) => p.slug !== cleanSlug),
+        ];
+      } catch (err) {
+        return {
+          ok: false,
+          error: formatFirebaseError(err, "Unable to re-submit project to Firebase."),
+        };
+      }
+    } else {
+      nextBuild.cloudSynced = true;
+    }
+
+    commit((prev) => ({
+      ...prev,
+      submittedBuilds: [
+        nextBuild,
+        ...(prev.submittedBuilds || []).filter((b) => b.slug !== cleanSlug),
+      ],
+    }));
+    return { ok: true, project: nextBuild };
+  }
+
   function deleteSubmittedBuild(slug) {
     commit((prev) =>
       Object.assign({}, prev, {
@@ -4154,6 +4233,7 @@
     isSaved,
     toggleSavedBuild,
     addSubmittedBuild,
+    resubmitBuild,
     deleteSubmittedBuild,
     addBenchBooking,
     cancelBenchBooking,

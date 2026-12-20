@@ -36,6 +36,9 @@
   let isSavingProfile = false;
   let spotlightMsg = "";
   let spotlightError = "";
+  let resubmitBusySlug = "";
+  let resubmitMsg = "";
+  let resubmitErr = "";
   let settingsMsg = "";
   let idFormError = "";
   let idFormSuccess = "";
@@ -504,8 +507,13 @@
                             </div>
                             <p class="truncate text-xs text-muted-foreground">${escapeHtml(b.domain)} · ${escapeHtml(b.primaryPlatform)} · ${escapeHtml(b.tagline)}</p>
                           </div>
-                          <div class="flex shrink-0 items-center gap-3">
+                          <div class="flex shrink-0 items-center gap-2">
                             <span class="font-mono text-xs tabular-nums text-muted-foreground">${escapeHtml(b.semester || b.year)}</span>
+                            ${
+                              approvalStatus !== "Approved" && approvalStatus !== "Published"
+                                ? `<button type="button" data-resubmit-build="${escapeHtml(b.slug)}" ${resubmitBusySlug === b.slug ? "disabled" : ""} class="inline-flex min-h-8 cursor-pointer items-center rounded-md border border-copper/40 bg-copper-soft/50 px-2.5 py-1 font-mono text-xs font-medium text-copper transition-colors hover:bg-copper hover:text-white disabled:opacity-60">${resubmitBusySlug === b.slug ? "Re-submitting…" : "Re-submit"}</button>`
+                                : ""
+                            }
                             <a href="project.html?slug=${encodeURIComponent(b.slug)}" class="inline-flex min-h-8 items-center rounded-md border border-border bg-background px-3 py-1 font-mono text-xs font-medium text-foreground transition-colors hover:border-lab/40 hover:text-lab">
                               Inspect
                             </a>
@@ -944,6 +952,16 @@
             <section class="studio-surface-card rounded-xl border border-border bg-card p-6">
               <h2 class="mb-4 font-heading text-lg font-bold text-foreground">Your Prototype Submissions (${mySubmittedBuilds.length})</h2>
               ${
+                resubmitMsg
+                  ? `<div role="status" class="mb-3 flex items-center gap-2 rounded-lg border border-lab/35 bg-lab-soft/45 p-2.5 text-xs font-medium text-foreground">${ICONS.checkCircle("size-4 shrink-0 text-lab")}<span>${escapeHtml(resubmitMsg)}</span></div>`
+                  : ""
+              }
+              ${
+                resubmitErr
+                  ? `<div role="alert" class="mb-3 flex items-center gap-2 rounded-lg border border-destructive/40 bg-destructive/5 p-2.5 text-xs font-medium text-destructive">${ICONS.alertCircle("size-4 shrink-0")}<span>${escapeHtml(resubmitErr)}</span></div>`
+                  : ""
+              }
+              ${
                 mySubmittedBuilds.length === 0
                   ? `<p class="text-sm text-muted-foreground">No builds submitted by you yet. Complete the dossier form on the left with project photos and tagged team members to publish one live.</p>`
                   : `<ul class="space-y-3">
@@ -974,6 +992,17 @@
                             <a href="project.html?slug=${encodeURIComponent(b.slug)}" class="block truncate font-heading text-sm font-semibold text-foreground hover:text-lab">${escapeHtml(b.title)}</a>
                             <p class="font-mono text-[0.6875rem] text-muted-foreground">${escapeHtml(b.domain)} · ${escapeHtml(b.primaryPlatform)}${imgCount ? ` · ${imgCount} photo${imgCount === 1 ? "" : "s"}` : ""}</p>
                             <div class="flex flex-wrap items-center gap-1.5">${prodBadge}${statusBadge}</div>
+                            ${
+                              approvalStatus !== "Approved" && approvalStatus !== "Published"
+                                ? `<div class="mt-2 flex flex-wrap items-center gap-2">
+                                    <button type="button" data-resubmit-build="${escapeHtml(b.slug)}" ${resubmitBusySlug === b.slug ? "disabled" : ""} class="inline-flex h-7 cursor-pointer items-center gap-1 rounded-sm border border-copper/40 bg-copper-soft/50 px-2.5 font-mono text-[11px] font-medium text-copper hover:bg-copper hover:text-white disabled:opacity-60">
+                                      ${ICONS.rotateCcw("size-3")}
+                                      <span>${resubmitBusySlug === b.slug ? "Re-submitting…" : "Re-submit"}</span>
+                                    </button>
+                                    <a href="lab.html?resubmit=${encodeURIComponent(b.slug)}#submit" class="inline-flex h-7 items-center rounded-sm border border-border bg-card px-2.5 font-mono text-[11px] text-foreground hover:border-lab/40 hover:text-lab">Edit &amp; Re-submit</a>
+                                  </div>`
+                                : ""
+                            }
                           </div>
                           <button type="button" data-delete-build="${escapeHtml(b.slug)}" aria-label="Delete ${escapeHtml(b.title)}" class="inline-flex size-7 cursor-pointer items-center justify-center rounded-sm text-muted-foreground hover:bg-muted hover:text-destructive">${ICONS.trash2("size-3.5")}</button>
                         </div>
@@ -1531,6 +1560,25 @@
             render();
           }
         }
+      });
+    });
+
+    root.querySelectorAll("[data-resubmit-build]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const slug = btn.getAttribute("data-resubmit-build") || "";
+        if (!slug || !auth.resubmitBuild || resubmitBusySlug) return;
+        resubmitBusySlug = slug;
+        resubmitMsg = "";
+        resubmitErr = "";
+        render();
+        const res = await auth.resubmitBuild(slug);
+        resubmitBusySlug = "";
+        if (res && res.ok) {
+          resubmitMsg = "Project re-submitted to Firebase and queued for Developer Admin approval.";
+        } else {
+          resubmitErr = (res && res.error) || "Unable to re-submit project.";
+        }
+        render();
       });
     });
 
