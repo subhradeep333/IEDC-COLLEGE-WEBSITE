@@ -2148,6 +2148,7 @@
     if (!mountEl || !mediaState) return;
     const opts = options || {};
     const uid = String(opts.prefix || "prj-img").replace(/[^a-zA-Z0-9_-]/g, "");
+    const isProductMedia = Boolean(opts.isProduct);
     let uploadErr = "";
     let busyMsg = "";
 
@@ -2167,8 +2168,8 @@
         <div class="space-y-3 rounded-lg border border-border bg-background p-3.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <p class="font-mono text-xs font-medium uppercase tracking-wider text-foreground">Project Photos &amp; Bench Evidence</p>
-              <p class="text-[0.6875rem] text-muted-foreground">Upload a primary cover photo and up to 3 additional bench/PCB gallery photos (JPG, PNG, WebP).</p>
+              <p class="font-mono text-xs font-medium uppercase tracking-wider text-foreground">${isProductMedia ? "Product Photos &amp; Media" : "Project Photos &amp; Bench Evidence"}</p>
+              <p class="text-[0.6875rem] text-muted-foreground">${isProductMedia ? "Upload a primary product photo and up to 3 additional product/demo photos (JPG, PNG, WebP)." : "Upload a primary cover photo and up to 3 additional bench/PCB gallery photos (JPG, PNG, WebP)."}</p>
             </div>
             <span class="font-mono text-[11px] text-lab">${isUploadedCover() ? "Custom Cover" : "Preset Cover"} · ${gallery.length}/3 Extra</span>
           </div>
@@ -2203,7 +2204,7 @@
             <div class="space-y-2.5">
               <label for="${uid}-cover-file" class="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-border bg-card px-3 py-4 text-center transition-colors hover:border-lab/50 hover:bg-muted/45">
                 ${ICONS.upload("size-4 text-lab")}
-                <span class="text-xs font-medium text-foreground">Upload Primary Project Photo</span>
+                <span class="text-xs font-medium text-foreground">${isProductMedia ? "Upload Primary Product Photo" : "Upload Primary Project Photo"}</span>
                 <span class="font-mono text-[10px] text-muted-foreground">Auto-optimized for student showcase &amp; cloud sync</span>
                 <input id="${uid}-cover-file" type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" />
               </label>

@@ -1395,7 +1395,7 @@
     customization: "Customization Available",
     orderOption:
       (resubmitSource && resubmitSource.product && resubmitSource.product.listingStage) ||
-      "Direct Order",
+      "Quote / Request",
     availability:
       (resubmitSource && resubmitSource.product && resubmitSource.product.availability) ||
       "Made to Order",
@@ -1697,11 +1697,13 @@
       if (isCommercial) {
         fieldsHtml = `
           <div class="space-y-3 rounded-lg border border-copper/30 bg-copper-soft/45 p-4">
-            <p class="font-mono text-[0.6875rem] font-semibold uppercase tracking-wider text-copper">Pricing, Customization &amp; Ordering Options</p>
+            <p class="font-mono text-[0.6875rem] font-semibold uppercase tracking-wider text-copper">Product Pricing (On Request) &amp; Customization</p>
             <div class="grid gap-3 sm:grid-cols-3">
               <div class="space-y-1">
-                <label for="wiz-price" class="block text-xs font-medium">Price (INR, Optional)</label>
-                <input id="wiz-price" name="priceInr" type="number" min="0" step="50" value="${escapeHtml(wizardDraft.priceInr)}" placeholder="Blank = On Request" class="${inputCls} font-mono bg-card" />
+                <span class="block text-xs font-medium">Pricing</span>
+                <div class="flex h-10 items-center rounded-lg border border-input bg-card px-3 font-mono text-xs font-semibold text-copper">
+                  On Request (No online payment)
+                </div>
               </div>
               <div class="space-y-1">
                 <label for="wiz-custom" class="block text-xs font-medium">Customization Availability</label>
@@ -1710,9 +1712,9 @@
                 </select>
               </div>
               <div class="space-y-1">
-                <label for="wiz-order-opt" class="block text-xs font-medium">Ordering / Request Option</label>
+                <label for="wiz-order-opt" class="block text-xs font-medium">Request Option</label>
                 <select id="wiz-order-opt" name="orderOption" class="${inputCls} bg-card">
-                  ${["Direct Order", "Quote / Request", "Custom Order", "Pre-Order"].map((opt) => `<option value="${opt}" ${wizardDraft.orderOption === opt ? "selected" : ""}>${opt}</option>`).join("")}
+                  ${["Quote / Request", "Custom Build Request", "Campus Demo Request"].map((opt) => `<option value="${opt}" ${wizardDraft.orderOption === opt ? "selected" : ""}>${opt}</option>`).join("")}
                 </select>
               </div>
             </div>
@@ -1798,7 +1800,7 @@
                 <div><dt class="text-muted-foreground">Images</dt><dd class="text-lab">${totalPhotos} attached</dd></div>
                 ${
                   isCommercial
-                    ? `<div><dt class="text-muted-foreground">Pricing &amp; Ordering</dt><dd class="text-copper">${wizardDraft.priceInr ? `₹${escapeHtml(wizardDraft.priceInr)}` : "On Request"} · ${escapeHtml(wizardDraft.orderOption)}</dd></div>`
+                    ? `<div><dt class="text-muted-foreground">Pricing &amp; Request</dt><dd class="text-copper">On Request · ${escapeHtml(wizardDraft.orderOption)}</dd></div>`
                     : `<div><dt class="text-muted-foreground">Technologies</dt><dd class="text-foreground">${escapeHtml(wizardDraft.primaryPlatform)}</dd></div>`
                 }
               </dl>
@@ -1979,6 +1981,7 @@
     if (wizImagesMount && mountProjectImagesWidget) {
       mountProjectImagesWidget(wizImagesMount, wizardDraft, {
         prefix: "wiz-img",
+        isProduct: wizardDraft.projectType === "commercial",
       });
     }
     const changeTypeBtn = document.getElementById("wiz-change-type-btn");

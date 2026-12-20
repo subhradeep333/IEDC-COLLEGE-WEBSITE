@@ -238,10 +238,10 @@
             <div class="flex flex-col gap-3 border-t border-border bg-background/60 p-5">
               <div class="flex items-end justify-between gap-3">
                 <div>
-                  <span class="block font-mono text-[0.6875rem] uppercase tracking-wider text-muted-foreground">Unit Price</span>
+                  <span class="block font-mono text-[0.6875rem] uppercase tracking-wider text-muted-foreground">Pricing</span>
                   <div class="flex items-baseline gap-1.5">
-                    <span class="font-heading text-2xl font-bold tabular-nums text-foreground">${escapeHtml(formatPriceInr(prod.priceInr))}</span>
-                    <span class="text-xs text-muted-foreground">${escapeHtml(prod.unitLabel || "per unit")}</span>
+                    <span class="font-heading text-xl font-bold tabular-nums text-foreground">${Number(prod.priceInr || 0) > 0 ? escapeHtml(formatPriceInr(prod.priceInr)) : "On Request"}</span>
+                    ${Number(prod.priceInr || 0) > 0 ? `<span class="text-xs text-muted-foreground">${escapeHtml(prod.unitLabel || "per unit")}</span>` : ""}
                   </div>
                 </div>
                 <div class="text-right font-mono text-xs">
@@ -310,7 +310,7 @@
               </div>
               <h3 class="font-heading text-sm font-bold text-foreground">${escapeHtml(ord.productTitle)}</h3>
               <p class="font-mono text-xs text-muted-foreground">
-                ${escapeHtml(ord.sku)} · Qty ${escapeHtml(ord.quantity)} · <strong class="text-foreground">${escapeHtml(formatPriceInr(ord.totalInr))}</strong>
+                ${escapeHtml(ord.sku)} · Qty ${escapeHtml(ord.quantity)} · <strong class="text-foreground">${Number(ord.totalInr || 0) > 0 ? escapeHtml(formatPriceInr(ord.totalInr)) : "On Request"}</strong>
               </p>
               <p class="text-xs text-muted-foreground">
                 Buyer: ${escapeHtml(ord.buyerName)} (${escapeHtml(ord.buyerEmail)})
@@ -378,7 +378,7 @@
               <p class="font-mono text-xs font-semibold text-lab">${escapeHtml(placedOrder.id)} · ${escapeHtml(placedOrder.sku)}</p>
               <p class="mt-1 font-heading text-base font-bold text-foreground">${escapeHtml(placedOrder.productTitle)}</p>
               <p class="mt-1 text-xs text-muted-foreground">
-                Quantity: ${escapeHtml(placedOrder.quantity)} · Total Payable: <strong class="text-foreground">${escapeHtml(formatPriceInr(placedOrder.totalInr))}</strong>
+                Quantity: ${escapeHtml(placedOrder.quantity)} · ${Number(placedOrder.totalInr || 0) > 0 ? `Total Payable: <strong class="text-foreground">${escapeHtml(formatPriceInr(placedOrder.totalInr))}</strong>` : `Pricing: <strong class="text-foreground">On Request (No online payment)</strong>`}
               </p>
             </div>
             <p class="text-xs leading-relaxed text-muted-foreground">
@@ -425,8 +425,8 @@
               <input id="ord-qty" name="quantity" type="number" min="1" max="${maxQty}" value="${qty}" class="h-10 w-full rounded-lg border border-input bg-background px-3 font-mono text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" />
             </div>
             <div class="rounded-lg border border-border bg-background px-3.5 py-2 flex flex-col justify-center">
-              <span class="font-mono text-[0.6875rem] text-muted-foreground">Order Total</span>
-              <span id="ord-total-display" class="font-heading text-lg font-bold tabular-nums text-lab">${escapeHtml(formatPriceInr(total))}</span>
+              <span class="font-mono text-[0.6875rem] text-muted-foreground">Pricing</span>
+              <span id="ord-total-display" class="font-heading text-lg font-bold tabular-nums text-lab">${Number(prod.priceInr || 0) > 0 ? escapeHtml(formatPriceInr(total)) : "On Request"}</span>
             </div>
           </div>
 
@@ -471,7 +471,7 @@
 
       const qtyInput = document.getElementById("ord-qty");
       const totalEl = document.getElementById("ord-total-display");
-      if (qtyInput && totalEl) {
+      if (qtyInput && totalEl && Number(prod.priceInr || 0) > 0) {
         qtyInput.addEventListener("input", () => {
           const val = Math.max(1, Math.min(maxQty, Number(qtyInput.value) || 1));
           totalEl.textContent = formatPriceInr(val * Number(prod.priceInr || 0));

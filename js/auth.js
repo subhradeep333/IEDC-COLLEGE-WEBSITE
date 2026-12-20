@@ -2999,7 +2999,7 @@
         specsSummary ? `Specs: ${specsSummary}` : "",
         customizationText ? `Customization: ${customizationText}` : "",
         orderOption ? `Ordering: ${orderOption}` : "",
-        priceInr > 0 ? `Pricing: ₹${priceInr}` : "Pricing: Request Quote",
+        priceInr > 0 ? `Pricing: ₹${priceInr}` : "Pricing: On Request",
       ]
         .filter(Boolean)
         .slice(0, 5);
@@ -3007,11 +3007,11 @@
         sku: productSku.slice(0, 60),
         productTitle: String(input.title || "").trim().slice(0, 160),
         priceInr,
-        unitLabel: (String(input.unitLabel || "").trim() || (priceInr > 0 ? "per unit" : "request quote")).slice(0, 60),
+        unitLabel: (String(input.unitLabel || "").trim() || (priceInr > 0 ? "per unit" : "on request")).slice(0, 60),
         stockCount,
         availability: availability.slice(0, 60),
         validationStatus: "Pending Review",
-        listingStage: (orderOption || "Direct Order").slice(0, 80),
+        listingStage: (orderOption || "Quote / Request").slice(0, 80),
         leadTime:
           (String(input.leadTime || "").trim() ||
           (availability === "In Stock" ? "Ships in 2–3 days" : "Built to order · 5–7 days")).slice(0, 80),
