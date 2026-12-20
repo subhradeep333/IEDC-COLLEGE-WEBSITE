@@ -21,6 +21,7 @@
     observeOffscreenElement,
     renderLabCapabilities,
     renderLabPipeline,
+    renderTeamAvatarsHtml,
   } = window.IEDC;
 
   renderHeader("selected");
@@ -836,7 +837,7 @@
                 ${(specTags.length ? specTags : [featuredBuild.primaryPlatform]).map((tag) => `<span class="rounded-xs border border-border bg-background px-2 py-0.5 font-mono text-[0.6875rem] text-foreground">${escapeHtml(tag)}</span>`).join("")}
               </div>
               <div class="flex items-center gap-3">
-                <span class="text-xs text-muted-foreground">${escapeHtml(featuredBuild.team.map((m) => m.name).join(" · "))}</span>
+                ${renderTeamAvatarsHtml(featuredBuild.team, { sizeClass: "size-7", max: 5 })}
                 <a href="project.html?slug=${encodeURIComponent(featuredBuild.slug)}" class="inline-flex h-8 items-center gap-1 rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors hover:bg-lab">
                   <span>Inspect Dossier</span>
                   ${ICONS.arrowUpRight("size-3.5")}
@@ -1025,9 +1026,9 @@
               }
 
               <div class="flex items-center justify-between gap-3 pt-0.5">
-                <p class="truncate text-xs text-muted-foreground">
-                  <strong class="font-medium text-foreground">${escapeHtml(project.team.map((m) => m.name).join(", "))}</strong>
-                </p>
+                <div class="min-w-0">
+                  ${renderTeamAvatarsHtml(project.team, { sizeClass: "size-6", max: 4 })}
+                </div>
                 <a href="project.html?slug=${encodeURIComponent(project.slug)}" class="spread-cta-btn inline-flex h-8 shrink-0 items-center gap-1 rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors hover:bg-lab">
                   <span>Inspect</span>
                   ${ICONS.arrowUpRight("size-3.5")}

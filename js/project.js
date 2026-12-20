@@ -322,29 +322,39 @@
           <h2 class="font-heading text-base font-semibold text-foreground">Student Builders</h2>
           <ul class="flex flex-col gap-3">
             ${project.team
-              .map(
-                (member) => `
-                <li class="flex items-start justify-between gap-3 border-b border-border pb-2.5 last:border-b-0 last:pb-0">
-                  <div class="flex flex-col gap-0.5">
-                    <div class="flex flex-wrap items-center gap-1.5">
-                      <span class="text-sm font-medium text-foreground">${escapeHtml(member.name)}</span>
-                      ${
-                        member.uid
-                          ? `<span class="rounded-xs border border-lab/30 bg-lab-soft/45 px-1.5 py-0.5 font-mono text-[10px] font-medium text-lab">Tagged</span>`
-                          : ""
-                      }
+              .map((member) => {
+                const renderAvatars = window.IEDC && window.IEDC.renderTeamAvatarsHtml;
+                const resolveMember = window.IEDC && window.IEDC.resolveTeamMemberProfile;
+                const resolved = resolveMember ? resolveMember(member) : member;
+                const ghUrl = resolved.githubUrl && safeHref(resolved.githubUrl, { httpOnly: true, fallback: "" });
+                const avatarHtml = renderAvatars
+                  ? renderAvatars([member], { sizeClass: "size-9", max: 1 })
+                  : "";
+                return `
+                <li class="flex items-center justify-between gap-3 border-b border-border pb-2.5 last:border-b-0 last:pb-0">
+                  <div class="flex min-w-0 items-center gap-3">
+                    ${avatarHtml}
+                    <div class="flex min-w-0 flex-col gap-0.5">
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="truncate text-sm font-medium text-foreground">${escapeHtml(member.name)}</span>
+                        ${
+                          member.uid
+                            ? `<span class="rounded-xs border border-lab/30 bg-lab-soft/45 px-1.5 py-0.5 font-mono text-[10px] font-medium text-lab">Tagged</span>`
+                            : ""
+                        }
+                      </div>
+                      <span class="truncate text-xs text-muted-foreground">${escapeHtml(member.role)}</span>
+                      <span class="font-mono text-[0.6875rem] tabular-nums text-muted-foreground">${escapeHtml(member.department)} · Batch ${escapeHtml(member.batchYear)}</span>
                     </div>
-                    <span class="text-xs text-muted-foreground">${escapeHtml(member.role)}</span>
-                    <span class="font-mono text-[0.6875rem] tabular-nums text-muted-foreground">${escapeHtml(member.department)} · Batch ${escapeHtml(member.batchYear)}</span>
                   </div>
                   ${
-                    member.githubUrl && safeHref(member.githubUrl, { httpOnly: true, fallback: "" })
-                      ? `<a href="${escapeHtml(safeHref(member.githubUrl, { httpOnly: true, fallback: "" }))}" target="_blank" rel="noopener noreferrer" class="text-xs font-medium text-lab hover:underline">GitHub</a>`
+                    ghUrl
+                      ? `<a href="${escapeHtml(ghUrl)}" target="_blank" rel="noopener noreferrer" class="shrink-0 text-xs font-medium text-lab hover:underline">GitHub</a>`
                       : ""
                   }
                 </li>
-              `
-              )
+              `;
+              })
               .join("")}
           </ul>
           ${

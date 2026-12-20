@@ -391,6 +391,66 @@
     }
   }
 
+  function resolveTeamMemberProfile(member) {
+    const m = member || {};
+    const auth = window.IEDCAuth;
+    const directory =
+      auth && typeof auth.getRegisteredMembers === "function"
+        ? auth.getRegisteredMembers()
+        : [];
+    const uid = String(m.uid || "").trim();
+    const nameKey = String(m.name || "").trim().toLowerCase();
+    const match =
+      directory.find((d) => uid && String(d.uid || d.id || "") === uid) ||
+      directory.find(
+        (d) => nameKey && String(d.name || "").trim().toLowerCase() === nameKey
+      ) ||
+      null;
+    const avatarImage = safeImageUrl(
+      (match && match.avatarImage) || m.avatarImage || "",
+      ""
+    );
+    const rawGithub = (match && match.githubUrl) || m.githubUrl || "";
+    const githubUrl = safeHref(rawGithub, { httpOnly: true, fallback: "" });
+    return {
+      name: String(m.name || (match && match.name) || "Builder"),
+      role: String(m.role || (match && match.role) || ""),
+      avatarImage,
+      githubUrl,
+      uid: uid || (match && (match.uid || match.id)) || "",
+    };
+  }
+
+  function renderTeamAvatarsHtml(team, { sizeClass = "size-6", max = 5 } = {}) {
+    const list = Array.isArray(team) ? team.slice(0, max) : [];
+    if (list.length === 0) return "";
+    const items = list
+      .map((member) => {
+        const info = resolveTeamMemberProfile(member);
+        const initials = escapeHtml((info.name[0] || "B").toUpperCase());
+        const title = info.githubUrl
+          ? `${info.name} — Open GitHub profile`
+          : info.role
+            ? `${info.name} (${info.role})`
+            : info.name;
+        const avatarInner = info.avatarImage
+          ? `<img src="${escapeHtml(info.avatarImage)}" alt="${escapeHtml(info.name)}" class="${sizeClass} rounded-full border border-border object-cover" />`
+          : `<span aria-hidden="true" class="inline-flex ${sizeClass} items-center justify-center rounded-full border border-lab/30 bg-lab-soft font-mono text-[10px] font-semibold text-lab">${initials}</span>`;
+
+        if (info.githubUrl) {
+          return `<a href="${escapeHtml(info.githubUrl)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(title)}" aria-label="${escapeHtml(title)}" class="inline-flex shrink-0 rounded-full transition-transform duration-150 hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">${avatarInner}</a>`;
+        }
+        return `<span title="${escapeHtml(title)}" class="inline-flex shrink-0 rounded-full">${avatarInner}</span>`;
+      })
+      .join("");
+    const extra = Array.isArray(team) && team.length > max ? team.length - max : 0;
+    const extraHtml =
+      extra > 0
+        ? `<span class="inline-flex ${sizeClass} items-center justify-center rounded-full border border-border bg-muted font-mono text-[10px] font-medium text-muted-foreground">+${extra}</span>`
+        : "";
+    return `<div class="inline-flex flex-wrap items-center gap-1.5">${items}${extraHtml}</div>`;
+  }
+
   function renderProjectCardHtml(project, options) {
     const opts = options || {};
     const builderLabel = project.team.length === 1 ? "builder" : "builders";
@@ -484,9 +544,12 @@
             <div class="flex flex-col gap-2">
               <hr class="border-border" />
               <div class="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-                <span class="truncate tabular-nums">
-                  ${project.team.length} ${builderLabel} · ${escapeHtml(project.semester)}
-                </span>
+                <div class="flex min-w-0 items-center gap-2">
+                  ${renderTeamAvatarsHtml(project.team, { sizeClass: "size-6", max: 4 })}
+                  <span class="truncate tabular-nums">
+                    ${escapeHtml(project.semester)}
+                  </span>
+                </div>
                 <div class="flex shrink-0 items-center gap-2">
                   ${saveButtonHtml(project.slug, project.title, false)}
                   ${
@@ -2423,9 +2486,12 @@
                 .map(
                   (m, idx) => `
               <div class="flex flex-wrap items-center justify-between gap-2 rounded-md border border-lab/30 bg-lab-soft/35 px-2.5 py-2">
-                <div class="min-w-0 flex-1">
-                  <p class="truncate text-xs font-semibold text-foreground">${escapeHtml(m.name)}</p>
-                  <p class="font-mono text-[10px] text-muted-foreground">${escapeHtml(m.department)} · Batch ${escapeHtml(m.batchYear)}</p>
+                <div class="flex min-w-0 flex-1 items-center gap-2">
+                  ${renderTeamAvatarsHtml([m], { sizeClass: "size-7", max: 1 })}
+                  <div class="min-w-0 flex-1">
+                    <p class="truncate text-xs font-semibold text-foreground">${escapeHtml(m.name)}</p>
+                    <p class="font-mono text-[10px] text-muted-foreground">${escapeHtml(m.department)} · Batch ${escapeHtml(m.batchYear)}</p>
+                  </div>
                 </div>
                 <div class="flex items-center gap-1.5">
                   <input
@@ -2947,6 +3013,8 @@
     saveButtonHtml,
     bindSaveButtons,
     renderProjectCardHtml,
+    renderTeamAvatarsHtml,
+    resolveTeamMemberProfile,
     renderHeader,
     setActiveNavKey,
     renderFooter,
