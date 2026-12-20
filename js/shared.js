@@ -890,6 +890,35 @@
     header.style.setProperty("--scroll-progress", progress.toFixed(4));
   }
 
+  function renderCollegeLogoSlot(sizeClass, { isFooter = false } = {}) {
+    const { siteConfig } = window.IEDC;
+    const logoPath = safeImageUrl(siteConfig.collegeLogo || "");
+    const monogram = escapeHtml(siteConfig.collegeShortName || "IEM");
+    const collegeTitle = escapeHtml(siteConfig.collegeName || "College");
+    const fallbackStyle = isFooter
+      ? "display:none;min-width:2.75rem;height:2.75rem;padding:0 0.5rem;font-size:0.75rem;letter-spacing:0.08em;"
+      : "display:none;font-size:0.625rem;letter-spacing:0.06em;";
+    const imgStyle = isFooter ? "width:auto;" : "";
+    const fallbackMarkup = `<span data-college-logo-fallback class="inline-flex ${sizeClass} shrink-0 items-center justify-center rounded-md border border-dashed border-border bg-card font-mono font-semibold text-muted-foreground" style="${fallbackStyle}" title="${collegeTitle} logo slot">${monogram}</span>`;
+
+    if (!logoPath) {
+      return fallbackMarkup.replace("display:none;", "");
+    }
+
+    return `
+      <span class="inline-flex shrink-0 items-center">
+        <img
+          src="${escapeHtml(logoPath)}"
+          alt="${collegeTitle} logo"
+          class="${sizeClass} shrink-0 rounded-md object-contain"
+          style="${imgStyle}"
+          onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='inline-flex';"
+        />
+        ${fallbackMarkup}
+      </span>
+    `;
+  }
+
   function renderHeader(activeKey) {
     const header = document.getElementById("site-header");
     if (!header) return;
@@ -1019,12 +1048,16 @@
     header.innerHTML = `
       <div class="site-header-inner">
         <a href="index.html" class="group flex min-w-0 shrink-0 items-center gap-3 justify-self-start rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4">
-          <img
-            src="images/iedc-logo-mark.png"
-            alt=""
-            aria-hidden="true"
-            class="size-9 shrink-0 rounded-md object-cover transition-transform duration-150 ease-[var(--ease-out-expo)] group-hover:scale-[1.04] group-active:scale-95"
-          />
+          <span class="inline-flex shrink-0 items-center gap-2">
+            <img
+              src="images/iedc-logo-mark.png"
+              alt=""
+              aria-hidden="true"
+              class="size-9 shrink-0 rounded-md object-cover transition-transform duration-150 ease-[var(--ease-out-expo)] group-hover:scale-[1.04] group-active:scale-95"
+            />
+            <span aria-hidden="true" class="shrink-0 bg-border" style="width:1px;height:1.5rem;"></span>
+            ${renderCollegeLogoSlot("size-9")}
+          </span>
           <span class="flex min-w-0 flex-col">
             <span class="truncate font-heading text-[0.9375rem] leading-tight font-semibold text-foreground">${escapeHtml(siteConfig.shortName)}</span>
             <span class="truncate text-xs text-muted-foreground">${escapeHtml(siteConfig.collegeName)}</span>
@@ -1084,13 +1117,15 @@
       <aside id="mobile-drawer" role="dialog" aria-modal="true" aria-label="Mobile navigation" aria-hidden="true" class="mobile-drawer fixed inset-y-0 right-0 z-50 flex w-[min(19rem,86vw)] flex-col justify-between gap-4 overflow-y-auto overscroll-contain border-l border-border bg-card px-5 shadow-lg">
         <div class="flex flex-col gap-4">
           <div class="flex items-start justify-between gap-3">
-            <div class="flex min-w-0 items-center gap-2.5">
+            <div class="flex min-w-0 items-center gap-2">
               <img
                 src="images/iedc-logo-mark.png"
                 alt=""
                 aria-hidden="true"
                 class="size-8 shrink-0 rounded-md object-cover"
               />
+              <span aria-hidden="true" class="shrink-0 bg-border" style="width:1px;height:1.25rem;"></span>
+              ${renderCollegeLogoSlot("size-8")}
               <div class="min-w-0">
                 <div class="truncate font-heading text-[0.9375rem] font-semibold">${escapeHtml(siteConfig.shortName)}</div>
                 <div class="truncate text-xs text-muted-foreground">${escapeHtml(siteConfig.collegeName)}</div>
@@ -1345,13 +1380,15 @@
         <div class="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-12 lg:gap-8">
           <div class="footer-col flex flex-col justify-between gap-6 md:col-span-2 lg:col-span-5">
             <div class="flex flex-col gap-4">
-              <div class="flex flex-wrap items-center gap-3.5 border-b border-border pb-4">
+              <div class="flex flex-wrap items-center gap-3 border-b border-border pb-4">
                 <img
                   src="images/iedc-logo.png"
                   alt="IEDC — Innovation & Entrepreneurship Development Cell"
                   class="h-11 shrink-0 rounded-md object-contain"
                   style="width: auto;"
                 />
+                <span aria-hidden="true" class="shrink-0 bg-border" style="width:1px;height:2rem;"></span>
+                ${renderCollegeLogoSlot("h-11", { isFooter: true })}
                 <div class="min-w-0">
                   <p class="font-heading text-lg leading-tight font-bold tracking-tight text-foreground">${escapeHtml(siteConfig.shortName)}</p>
                   <p class="font-mono text-[0.6875rem] tracking-wider uppercase text-lab">${escapeHtml(siteConfig.collegeName)}</p>

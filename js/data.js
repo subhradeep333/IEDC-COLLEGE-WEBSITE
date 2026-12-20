@@ -101,6 +101,8 @@
 
   const siteConfig = {
     collegeName: "Institute of Engineering and Management",
+    collegeShortName: "IEM",
+    collegeLogo: "images/college-logo.png",
     shortName: "IEDC Hardware Lab",
     heroStatement: "We design, solder, and field-test student hardware on campus.",
     heroSubhead:
