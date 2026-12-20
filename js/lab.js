@@ -1240,10 +1240,73 @@
     return "";
   }
 
+  function getStudentSubmitEligibility() {
+    const authUser = window.IEDCAuth ? window.IEDCAuth.getUser() : null;
+    if (!authUser || !(authUser.uid || authUser.id)) {
+      return { allowed: false, reason: "guest", user: null };
+    }
+    const isDevAdmin =
+      window.IEDCAuth &&
+      typeof window.IEDCAuth.isDeveloperAdmin === "function" &&
+      window.IEDCAuth.isDeveloperAdmin(authUser);
+    if (authUser.accountType === "faculty" && !isDevAdmin) {
+      return { allowed: false, reason: "faculty", user: authUser };
+    }
+    return { allowed: true, reason: "", user: authUser };
+  }
+
+  let lastAuthGateKey = "";
+
   function renderToolkitTabs() {
     renderSubmissionStepsRail();
     const toolkitRoot = document.getElementById("submission-toolkit");
     if (!toolkitRoot) return;
+
+    const eligibility = getStudentSubmitEligibility();
+    lastAuthGateKey = eligibility.user
+      ? `${eligibility.user.uid || eligibility.user.id}:${eligibility.user.accountType || "student"}`
+      : "guest";
+
+    const gateHtml = !eligibility.allowed
+      ? eligibility.reason === "faculty"
+        ? `
+          <div class="rounded-xl border border-copper/35 bg-copper-soft/45 p-6 text-center space-y-3">
+            <div class="mx-auto inline-flex size-10 items-center justify-center rounded-full bg-copper-soft text-copper">
+              ${ICONS.shieldCheck("size-5")}
+            </div>
+            <h3 class="font-heading text-base font-bold text-foreground">Registered Students Only</h3>
+            <p class="mx-auto max-w-md text-xs leading-relaxed text-muted-foreground">
+              Project submission is restricted to registered student accounts. Faculty accounts review and approve student submissions from the Admin Console.
+            </p>
+            <div class="flex flex-wrap justify-center gap-2.5 pt-1">
+              <a href="admin.html" class="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-4 text-xs font-medium text-primary-foreground hover:bg-lab">
+                <span>Open Review Console</span>
+                ${ICONS.arrowRight("size-3.5")}
+              </a>
+            </div>
+          </div>
+        `
+        : `
+          <div class="rounded-xl border border-lab/35 bg-lab-soft/35 p-6 text-center space-y-3">
+            <div class="mx-auto inline-flex size-10 items-center justify-center rounded-full bg-lab-soft text-lab">
+              ${ICONS.shieldCheck("size-5")}
+            </div>
+            <h3 class="font-heading text-base font-bold text-foreground">Registered Student Account Required</h3>
+            <p class="mx-auto max-w-md text-xs leading-relaxed text-muted-foreground">
+              Only registered students can submit projects to the IEDC Hardware Lab. Sign in with your student account or register to unlock the submission form.
+            </p>
+            <div class="flex flex-wrap justify-center gap-2.5 pt-1">
+              <a href="login.html?next=${encodeURIComponent("lab.html#submit")}" class="inline-flex h-9 items-center gap-1.5 rounded-md bg-lab px-4 text-xs font-medium text-white hover:bg-lab/90">
+                <span>Sign In as Student</span>
+                ${ICONS.arrowRight("size-3.5")}
+              </a>
+              <a href="signup.html?next=${encodeURIComponent("lab.html#submit")}" class="inline-flex h-9 items-center gap-1.5 rounded-md border border-border bg-card px-4 text-xs font-medium text-foreground hover:border-lab/40 hover:text-lab">
+                <span>Register Student Account</span>
+              </a>
+            </div>
+          </div>
+        `
+      : "";
 
     const tabDefs = [
       { id: "live", label: "Dynamic Form" },
@@ -1282,7 +1345,7 @@
         </div>
 
         <div id="tk-panel-live" class="${activeToolkitTab === "live" ? "p-5 sm:p-6" : "hidden"}">
-          ${renderWizardBodyHtml()}
+          ${gateHtml || renderWizardBodyHtml()}
         </div>
 
         <div id="tk-panel-validate" class="${activeToolkitTab === "validate" ? "p-5 sm:p-6" : "hidden"}">
@@ -1440,13 +1503,14 @@
           return;
         }
         if (window.IEDCAuth) {
-          if (
-            window.IEDCAuth.isCloudEnabled &&
-            window.IEDCAuth.isCloudEnabled() &&
-            !window.IEDCAuth.getUser()
-          ) {
+          const submitEligibility = getStudentSubmitEligibility();
+          if (!submitEligibility.allowed) {
             if (errEl) {
-              errEl.innerHTML = `${ICONS.alertCircle("size-3.5 shrink-0")}<span>Sign in first (<a href="login.html" class="underline font-semibold">Sign In</a>) so your project saves to the Firebase database and is visible everywhere.</span>`;
+              errEl.innerHTML = `${ICONS.alertCircle("size-3.5 shrink-0")}<span>${
+                submitEligibility.reason === "faculty"
+                  ? "Only registered students can submit projects."
+                  : 'Only registered students can submit projects. <a href="login.html" class="underline font-semibold">Sign In</a> or <a href="signup.html" class="underline font-semibold">Register</a> first.'
+              }</span>`;
               errEl.classList.remove("hidden");
               errEl.classList.add("flex");
             }
@@ -1545,6 +1609,13 @@
       syncHeroMetrics();
       renderBayConsole();
       renderSafetySection();
+      const nextEligibility = getStudentSubmitEligibility();
+      const nextKey = nextEligibility.user
+        ? `${nextEligibility.user.uid || nextEligibility.user.id}:${nextEligibility.user.accountType || "student"}`
+        : "guest";
+      if (nextKey !== lastAuthGateKey) {
+        renderToolkitTabs();
+      }
     });
   }
 })();

@@ -2765,6 +2765,25 @@
   }
 
   function addSubmittedBuild(input) {
+    const activeUser = getUser();
+    if (!activeUser || !(activeUser.uid || activeUser.id)) {
+      const msg = "Only registered students can submit projects. Please sign in or register first.";
+      return {
+        error: msg,
+        cloudSynced: false,
+        cloudError: msg,
+        cloudPromise: Promise.resolve({ ok: false, error: msg }),
+      };
+    }
+    if (activeUser.accountType === "faculty" && !isDeveloperAdmin(activeUser)) {
+      const msg = "Only registered students can submit projects.";
+      return {
+        error: msg,
+        cloudSynced: false,
+        cloudError: msg,
+        cloudPromise: Promise.resolve({ ok: false, error: msg }),
+      };
+    }
     const baseSlug = slugifyTitle(input.title);
     const uniqueSlug = baseSlug + "-" + Date.now().toString(36).slice(-4);
     const titleStr = String(input.title || "").trim().slice(0, 140);
