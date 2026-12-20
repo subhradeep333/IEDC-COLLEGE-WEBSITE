@@ -534,6 +534,47 @@
         </div>
 
         <div class="space-y-3">
+          ${(() => {
+            const pendingQueue = visible.filter(
+              (p) => (p.trackingStatus || "Pending Review") === "Pending Review"
+            );
+            if (pendingQueue.length === 0) return "";
+            return `
+              <div class="rounded-xl border border-copper/40 bg-copper-soft/35 p-4 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <p class="font-mono text-xs font-semibold text-copper">Pending Project Submissions (${pendingQueue.length})</p>
+                  <span class="font-mono text-[11px] text-muted-foreground">Approve to publish to index &amp; marketplace</span>
+                </div>
+                <div class="space-y-2">
+                  ${pendingQueue
+                    .map(
+                      (p) => `
+                    <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card p-3">
+                      <div class="flex min-w-0 items-center gap-3">
+                        <img src="${escapeHtml(safeImageUrl(p.coverImage))}" alt="${escapeHtml(p.title)}" class="aspect-16/10 shrink-0 rounded-sm border border-border object-cover" style="width:3.5rem" />
+                        <div class="min-w-0">
+                          <p class="truncate font-heading text-sm font-semibold text-foreground">${escapeHtml(p.title)}</p>
+                          <p class="truncate font-mono text-[11px] text-muted-foreground">${p.projectType === "commercial" ? "Commercialized" : "Regular Project"} · ${escapeHtml(p.domain)}${p.authorName ? ` · By ${escapeHtml(p.authorName)}` : ""}</p>
+                        </div>
+                      </div>
+                      <div class="flex shrink-0 items-center gap-2">
+                        <button type="button" data-proj-quick-approve="${escapeHtml(p.slug)}" class="inline-flex h-8 cursor-pointer items-center gap-1 rounded-sm bg-lab px-3 text-xs font-medium text-white hover:bg-lab/90">
+                          ${ICONS.check("size-3.5")}
+                          <span>Approve &amp; Publish</span>
+                        </button>
+                        <button type="button" data-proj-quick-reject="${escapeHtml(p.slug)}" class="inline-flex h-8 cursor-pointer items-center gap-1 rounded-sm border border-destructive/40 bg-destructive/5 px-3 text-xs font-medium text-destructive hover:bg-muted">
+                          ${ICONS.x("size-3.5")}
+                          <span>Reject</span>
+                        </button>
+                      </div>
+                    </div>
+                  `
+                    )
+                    .join("")}
+                </div>
+              </div>
+            `;
+          })()}
           ${visible
             .map((p) => {
               const isSubmitted = submittedSlugs.has(p.slug);
@@ -1050,6 +1091,26 @@
         render();
       });
     }
+
+    root.querySelectorAll("[data-proj-quick-approve]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const slug = btn.getAttribute("data-proj-quick-approve") || "";
+        const res = await auth.adminUpdateProject(slug, { trackingStatus: "Approved" });
+        state.actionMsg = res.ok ? `Approved & published ${slug} to the database.` : "";
+        state.errorMsg = res.ok ? "" : res.error;
+        render();
+      });
+    });
+
+    root.querySelectorAll("[data-proj-quick-reject]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const slug = btn.getAttribute("data-proj-quick-reject") || "";
+        const res = await auth.adminUpdateProject(slug, { trackingStatus: "Rejected" });
+        state.actionMsg = res.ok ? `Marked ${slug} as Rejected.` : "";
+        state.errorMsg = res.ok ? "" : res.error;
+        render();
+      });
+    });
 
     root.querySelectorAll("[data-proj-approval]").forEach((sel) => {
       sel.addEventListener("change", async () => {

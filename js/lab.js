@@ -1384,6 +1384,7 @@
 
   let currentStep = initialProjectType ? 1 : 0;
   let publishedResult = null;
+  let isSubmittingWizard = false;
   let activeToolkitTab = "live";
   let wizardMounted = false;
 
@@ -1798,9 +1799,9 @@
             </button>
           `
               : `
-            <button type="submit" class="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-md bg-lab px-4 text-xs font-medium text-white hover:bg-lab/90">
+            <button type="submit" ${isSubmittingWizard ? "disabled" : ""} class="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-md bg-lab px-4 text-xs font-medium text-white hover:bg-lab/90 disabled:opacity-60">
               ${ICONS.plusCircle("size-3.5")}
-              <span>${isCommercial ? "Submit Commercialized Project" : "Submit Regular Project"}</span>
+              <span>${isSubmittingWizard ? "Submitting to Firebase…" : isCommercial ? "Submit Commercialized Project" : "Submit Regular Project"}</span>
             </button>
           `
           }
@@ -1993,8 +1994,9 @@
     }
 
     if (wizardForm) {
-      wizardForm.addEventListener("submit", (e) => {
+      wizardForm.addEventListener("submit", async (e) => {
         e.preventDefault();
+        if (isSubmittingWizard) return;
         persistCurrentWizardFields(wizardForm);
         const err = validateCurrentWizardStep();
         if (err) {
@@ -2024,29 +2026,31 @@
             }
             return;
           }
-          publishedResult = window.IEDCAuth.addSubmittedBuild(
+          isSubmittingWizard = true;
+          renderToolkitTabs();
+          const created = window.IEDCAuth.addSubmittedBuild(
             Object.assign({}, wizardDraft, {
               architectureSummary:
                 wizardDraft.architectureSummary || wizardDraft.problemStatement,
             })
           );
-          renderToolkitTabs();
-          if (publishedResult && publishedResult.cloudPromise) {
-            publishedResult.cloudPromise.then((cloudRes) => {
-              if (cloudRes && cloudRes.ok === false) {
-                publishedResult = null;
-                renderToolkitTabs();
-                const nextErrEl = document.getElementById("wizard-error");
-                if (nextErrEl) {
-                  nextErrEl.innerHTML = `${ICONS.alertCircle("size-3.5 shrink-0")}<span>${escapeHtml(cloudRes.error || "Unable to save project to Firebase database.")}</span>`;
-                  nextErrEl.classList.remove("hidden");
-                  nextErrEl.classList.add("flex");
-                }
-              } else {
-                renderToolkitTabs();
-              }
-            });
+          const cloudRes =
+            created && created.cloudPromise
+              ? await created.cloudPromise
+              : { ok: true };
+          isSubmittingWizard = false;
+          if (cloudRes && cloudRes.ok === false) {
+            renderToolkitTabs();
+            const nextErrEl = document.getElementById("wizard-error");
+            if (nextErrEl) {
+              nextErrEl.innerHTML = `${ICONS.alertCircle("size-3.5 shrink-0")}<span>${escapeHtml(cloudRes.error || "Unable to save project to Firebase database.")}</span>`;
+              nextErrEl.classList.remove("hidden");
+              nextErrEl.classList.add("flex");
+            }
+            return;
           }
+          publishedResult = created;
+          renderToolkitTabs();
         }
       });
     }
