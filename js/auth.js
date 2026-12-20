@@ -4004,6 +4004,94 @@
     };
   }
 
+  function subscribeAdminRealtime(handlers) {
+    const h = handlers || {};
+    const unsubs = [];
+    if (!cloudConfigured || !fbServices || !fbServices.onSnapshot || !fbServices.collection || !fbServices.db) {
+      return () => {};
+    }
+    if (!isDeveloperAdmin(getUser())) {
+      return () => {};
+    }
+
+    try {
+      const uUnsub = fbServices.onSnapshot(
+        fbServices.collection(fbServices.db, "users"),
+        (snapshot) => {
+          const rows = [];
+          snapshot.forEach((docSnap) => {
+            rows.push(Object.assign({ id: docSnap.id, uid: docSnap.id }, docSnap.data()));
+          });
+          rows.sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")));
+          if (typeof h.onUsers === "function") h.onUsers(rows);
+        },
+        () => {}
+      );
+      unsubs.push(uUnsub);
+    } catch {
+      // Ignore users listener setup error
+    }
+
+    try {
+      const oUnsub = fbServices.onSnapshot(
+        fbServices.collection(fbServices.db, "productOrders"),
+        (snapshot) => {
+          const rows = [];
+          snapshot.forEach((docSnap) => {
+            rows.push(Object.assign({ id: docSnap.id }, docSnap.data()));
+          });
+          rows.sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+          if (typeof h.onOrders === "function") h.onOrders(rows);
+        },
+        () => {}
+      );
+      unsubs.push(oUnsub);
+    } catch {
+      // Ignore orders listener setup error
+    }
+
+    try {
+      const fUnsub = fbServices.onSnapshot(
+        fbServices.collection(fbServices.db, "facultyAllowlist"),
+        (snapshot) => {
+          const emails = [];
+          snapshot.forEach((docSnap) => emails.push(docSnap.id));
+          if (typeof h.onFacultyAllowlist === "function") h.onFacultyAllowlist(emails.sort());
+        },
+        () => {}
+      );
+      unsubs.push(fUnsub);
+    } catch {
+      // Ignore facultyAllowlist listener setup error
+    }
+
+    try {
+      const aUnsub = fbServices.onSnapshot(
+        fbServices.collection(fbServices.db, "adminAllowlist"),
+        (snapshot) => {
+          const emails = [];
+          snapshot.forEach((docSnap) => emails.push(docSnap.id));
+          const merged = Array.from(new Set([...DEVELOPER_ADMIN_EMAILS, ...emails])).sort();
+          if (typeof h.onAdminAllowlist === "function") h.onAdminAllowlist(merged);
+        },
+        () => {}
+      );
+      unsubs.push(aUnsub);
+    } catch {
+      // Ignore adminAllowlist listener setup error
+    }
+
+    return () => {
+      unsubs.forEach((fn) => {
+        try {
+          if (typeof fn === "function") fn();
+        } catch {
+          // Ignore unsubscribe error
+        }
+      });
+    };
+  }
+
   window.IEDCAuth = {
     isCloudEnabled,
     isReady,
@@ -4062,6 +4150,7 @@
     adminUpdateOrderStatus,
     adminListAllowlists,
     adminModifyAllowlist,
+    subscribeAdminRealtime,
     isSaved,
     toggleSavedBuild,
     addSubmittedBuild,

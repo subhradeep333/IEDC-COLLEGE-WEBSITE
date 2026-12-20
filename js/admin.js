@@ -14,15 +14,29 @@
   renderHeader("admin");
   renderFooter();
 
+  let unsubAdminRealtime = null;
+
+  function stopAdminRealtime() {
+    if (typeof unsubAdminRealtime === "function") {
+      unsubAdminRealtime();
+      unsubAdminRealtime = null;
+    }
+  }
+
   if (auth) {
     auth.subscribe(() => {
       renderHeader("admin");
-      if (state.loadedForUid && (!auth.getUser() || (auth.getUser().uid || auth.getUser().id) !== state.loadedForUid)) {
+      const u = auth.getUser();
+      const uid = u ? u.uid || u.id : "";
+      if (state.loadedForUid && (!u || uid !== state.loadedForUid)) {
         state.loadedForUid = "";
+        stopAdminRealtime();
       }
       render();
     });
   }
+
+  window.addEventListener("beforeunload", stopAdminRealtime, { once: true });
 
   const root = document.getElementById("admin-root");
   if (!root || !auth) return;
@@ -90,7 +104,53 @@
       state.errorMsg = (err && err.message) || "Failed to load admin console data.";
     } finally {
       state.loading = false;
+      startAdminRealtime();
       render();
+    }
+  }
+
+  function startAdminRealtime() {
+    stopAdminRealtime();
+    if (!auth || typeof auth.subscribeAdminRealtime !== "function") return;
+    unsubAdminRealtime = auth.subscribeAdminRealtime({
+      onUsers(rows) {
+        state.users = rows;
+        state.pendingStudents = rows.filter(
+          (r) => r && r.idVerificationStatus === "Pending Review"
+        );
+        renderPreserveInputFocus();
+      },
+      onOrders(rows) {
+        state.orders = rows;
+        renderPreserveInputFocus();
+      },
+      onFacultyAllowlist(emails) {
+        state.allowlists = Object.assign({}, state.allowlists, { faculty: emails });
+        renderPreserveInputFocus();
+      },
+      onAdminAllowlist(emails) {
+        state.allowlists = Object.assign({}, state.allowlists, { admins: emails });
+        renderPreserveInputFocus();
+      },
+    });
+  }
+
+  function renderPreserveInputFocus() {
+    const active = document.activeElement;
+    const activeId = active && active.id ? active.id : "";
+    const selStart =
+      active && typeof active.selectionStart === "number" ? active.selectionStart : null;
+    const selEnd =
+      active && typeof active.selectionEnd === "number" ? active.selectionEnd : null;
+    render();
+    if (activeId === "admin-proj-search" || activeId === "admin-user-search") {
+      const nextEl = document.getElementById(activeId);
+      if (nextEl) {
+        nextEl.focus();
+        if (selStart !== null && selEnd !== null && typeof nextEl.setSelectionRange === "function") {
+          nextEl.setSelectionRange(selStart, selEnd);
+        }
+      }
     }
   }
 
@@ -742,7 +802,7 @@
               <span class="rounded bg-lab-soft px-2 py-0.5 font-mono text-[11px] font-medium text-lab">Full Website + Faculty Control</span>
             </div>
             <h1 class="mt-2 font-heading text-2xl font-bold text-foreground sm:text-3xl">${escapeHtml(user.name)}</h1>
-            <p class="mt-1 font-mono text-xs text-muted-foreground">${escapeHtml(user.email || "")} · ${state.loading ? "Syncing live records…" : "Live Firestore & local controls ready"}</p>
+            <p class="mt-1 font-mono text-xs text-muted-foreground">${escapeHtml(user.email || "")} · ${state.loading ? "Syncing live records…" : "Real-time Firestore sync active"}</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <a href="profile.html" class="inline-flex h-9 items-center rounded-md border border-border bg-background px-3 text-xs font-medium hover:bg-muted">Member Workbench</a>
