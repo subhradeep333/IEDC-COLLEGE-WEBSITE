@@ -33,6 +33,9 @@
   let savedQuery = "";
   let reschedulingBookingId = null;
   let showInlineIdForm = false;
+  let pendingProfileAvatar = null;
+  let pendingProfileDraft = null;
+  let isSavingProfile = false;
   let settingsMsg = "";
   let idFormError = "";
   let idFormSuccess = "";
@@ -1147,24 +1150,34 @@
                 ? `<div role="status" class="mb-4 flex items-center gap-2 rounded-lg border border-lab/35 bg-lab-soft/45 p-3 text-xs font-medium text-foreground">${ICONS.checkCircle("size-4 text-lab")}<span>${escapeHtml(settingsMsg)}</span></div>`
                 : ""
             }
+            ${(() => {
+              const draft = pendingProfileDraft || {};
+              const previewAvatar = pendingProfileAvatar !== null ? pendingProfileAvatar : user.avatarImage;
+              const nameVal = draft.name !== undefined ? draft.name : user.name;
+              const roleVal = draft.role !== undefined ? draft.role : user.role;
+              const deptVal = draft.department !== undefined ? draft.department : user.department;
+              const batchVal = draft.batchYear !== undefined ? draft.batchYear : user.batchYear;
+              const githubVal = draft.githubUrl !== undefined ? draft.githubUrl : (user.githubUrl || "");
+              const focusVal = draft.focus !== undefined ? draft.focus : user.focus;
+              return `
             <div class="mb-5 flex flex-wrap items-center gap-4 rounded-xl border border-border bg-background p-4">
               ${
-                user.avatarImage && safeImageUrl(user.avatarImage)
-                  ? `<img src="${escapeHtml(safeImageUrl(user.avatarImage))}" alt="${escapeHtml(user.name)}" class="size-14 shrink-0 rounded-lg border border-lab/30 object-cover" />`
-                  : `<div aria-hidden="true" class="flex size-14 shrink-0 items-center justify-center rounded-lg border border-lab/30 bg-lab-soft font-heading text-xl font-bold text-lab">${escapeHtml(getInitials(user.name))}</div>`
+                previewAvatar && safeImageUrl(previewAvatar)
+                  ? `<img src="${escapeHtml(safeImageUrl(previewAvatar))}" alt="${escapeHtml(nameVal)}" class="size-14 shrink-0 rounded-lg border border-lab/30 object-cover" />`
+                  : `<div aria-hidden="true" class="flex size-14 shrink-0 items-center justify-center rounded-lg border border-lab/30 bg-lab-soft font-heading text-xl font-bold text-lab">${escapeHtml(getInitials(nameVal))}</div>`
               }
               <div class="min-w-0 flex-1 space-y-2">
                 <div>
                   <p class="text-sm font-semibold text-foreground">Profile Picture</p>
-                  <p class="text-xs text-muted-foreground">Upload a square or portrait photo (JPEG, PNG, or WebP). Automatically optimized.</p>
+                  <p class="text-xs text-muted-foreground">Upload a square or portrait photo (JPEG, PNG, or WebP). Saved when you click Save Profile Changes.</p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
                   <label for="profile-avatar-input" class="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors hover:bg-lab">
-                    <span>${user.avatarImage ? "Change Photo" : "Upload Photo"}</span>
+                    <span>${previewAvatar ? "Change Photo" : "Upload Photo"}</span>
                   </label>
                   <input id="profile-avatar-input" type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" />
                   ${
-                    user.avatarImage
+                    previewAvatar
                       ? `<button type="button" id="profile-avatar-remove-btn" class="inline-flex h-8 cursor-pointer items-center rounded-md border border-border bg-card px-3 text-xs font-medium text-muted-foreground hover:text-destructive">Remove</button>`
                       : ""
                   }
@@ -1175,11 +1188,11 @@
               <div class="grid gap-4 sm:grid-cols-2">
                 <div class="space-y-1.5">
                   <label for="set-name" class="block text-sm font-medium text-foreground">Full Name</label>
-                  <input id="set-name" name="name" required value="${escapeHtml(user.name)}" class="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" />
+                  <input id="set-name" name="name" required value="${escapeHtml(nameVal)}" class="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" />
                 </div>
                 <div class="space-y-1.5">
                   <label for="set-role" class="block text-sm font-medium text-foreground">Lab Role</label>
-                  <input id="set-role" name="role" value="${escapeHtml(user.role)}" class="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" />
+                  <input id="set-role" name="role" value="${escapeHtml(roleVal)}" class="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" />
                 </div>
               </div>
               <div class="grid gap-4 sm:grid-cols-2">
@@ -1188,7 +1201,7 @@
                   <select id="set-dept" name="department" class="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50">
                     ${(() => {
                       const list = (window.IEDC && Array.isArray(window.IEDC.IEM_DEPARTMENTS)) ? window.IEDC.IEM_DEPARTMENTS : [];
-                      const cur = String(user.department || "").trim();
+                      const cur = String(deptVal || "").trim();
                       const options = cur && !list.includes(cur) ? [cur, ...list] : list;
                       return options.map((d) => `<option value="${escapeHtml(d)}" ${d === cur ? "selected" : ""}>${escapeHtml(d)}</option>`).join("");
                     })()}
@@ -1196,21 +1209,23 @@
                 </div>
                 <div class="space-y-1.5">
                   <label for="set-batch" class="block text-sm font-medium text-foreground">Batch Year</label>
-                  <input id="set-batch" name="batchYear" type="number" value="${escapeHtml(user.batchYear)}" class="h-10 w-full rounded-lg border border-input bg-background px-3 font-mono text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" />
+                  <input id="set-batch" name="batchYear" type="number" value="${escapeHtml(batchVal)}" class="h-10 w-full rounded-lg border border-input bg-background px-3 font-mono text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" />
                 </div>
               </div>
               <div class="space-y-1.5">
                 <label for="set-github" class="block text-sm font-medium text-foreground">GitHub Profile URL</label>
-                <input id="set-github" name="githubUrl" type="url" value="${escapeHtml(user.githubUrl || "")}" placeholder="https://github.com/…" class="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" />
+                <input id="set-github" name="githubUrl" type="url" value="${escapeHtml(githubVal)}" placeholder="https://github.com/…" class="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" />
               </div>
               <div class="space-y-1.5">
                 <label for="set-focus" class="block text-sm font-medium text-foreground">Primary Hardware Focus</label>
-                <input id="set-focus" name="focus" value="${escapeHtml(user.focus)}" class="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" />
+                <input id="set-focus" name="focus" value="${escapeHtml(focusVal)}" class="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" />
               </div>
-              <button type="submit" class="inline-flex min-h-10 cursor-pointer items-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-lab">
-                Save Profile Changes
+              <button type="submit" ${isSavingProfile ? "disabled" : ""} class="inline-flex min-h-10 cursor-pointer items-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-lab disabled:opacity-60">
+                ${isSavingProfile ? "Saving Profile…" : "Save Profile Changes"}
               </button>
             </form>
+              `;
+            })()}
           </section>
 
           <section class="studio-surface-card rounded-xl border border-border bg-card p-6 sm:p-8 lg:col-span-5 flex flex-col gap-4">
@@ -1754,55 +1769,83 @@
       });
     }
 
-    // Profile Avatar Upload & Remove
+    function captureProfileDraft() {
+      const form = document.getElementById("profile-settings-form");
+      if (!form) return;
+      const fd = new FormData(form);
+      pendingProfileDraft = {
+        name: String(fd.get("name") || ""),
+        role: String(fd.get("role") || ""),
+        department: String(fd.get("department") || ""),
+        batchYear: String(fd.get("batchYear") || ""),
+        githubUrl: String(fd.get("githubUrl") || ""),
+        focus: String(fd.get("focus") || ""),
+      };
+    }
+
+    // Profile Avatar Upload & Remove (staged locally until Save Profile Changes)
     const avatarInput = document.getElementById("profile-avatar-input");
     if (avatarInput && auth.compressAvatarImage) {
       avatarInput.addEventListener("change", async () => {
         const file = avatarInput.files && avatarInput.files[0];
         if (!file) return;
+        captureProfileDraft();
         const compressed = await auth.compressAvatarImage(file);
         if (!compressed || !compressed.ok) {
           settingsMsg = (compressed && compressed.error) || "Could not process profile picture.";
           render();
           return;
         }
-        const res = await auth.updateProfile({ avatarImage: compressed.dataUrl });
-        settingsMsg = res && res.ok === false ? res.error : "Profile picture updated.";
-        renderHeader(null);
+        pendingProfileAvatar = compressed.dataUrl;
+        settingsMsg = "Photo staged. Click 'Save Profile Changes' to save all changes.";
         render();
       });
     }
 
     const avatarRemoveBtn = document.getElementById("profile-avatar-remove-btn");
     if (avatarRemoveBtn) {
-      avatarRemoveBtn.addEventListener("click", async () => {
-        const res = await auth.updateProfile({ avatarImage: "" });
-        settingsMsg = res && res.ok === false ? res.error : "Profile picture removed.";
-        renderHeader(null);
+      avatarRemoveBtn.addEventListener("click", () => {
+        captureProfileDraft();
+        pendingProfileAvatar = "";
+        settingsMsg = "Photo removal staged. Click 'Save Profile Changes' to save all changes.";
         render();
       });
     }
 
-    // Profile Settings Form
+    // Profile Settings Form — sends 1 final backend request for all changes
     const settingsForm = document.getElementById("profile-settings-form");
     if (settingsForm) {
       settingsForm.addEventListener("submit", async (e) => {
         e.preventDefault();
+        if (isSavingProfile) return;
         const fd = new FormData(settingsForm);
         const name = String(fd.get("name") || "").trim();
         if (!name) return;
-        const res = await auth.updateProfile({
+
+        const patch = {
           name,
           role: String(fd.get("role") || "").trim() || "Student Builder",
           department: String(fd.get("department") || "").trim() || "ECE",
           batchYear: Number(fd.get("batchYear")) || 2027,
           githubUrl: String(fd.get("githubUrl") || "").trim() || undefined,
           focus: String(fd.get("focus") || "").trim(),
-        });
-        settingsMsg =
-          res && res.ok === false
-            ? res.error
-            : "Lab member profile updated.";
+        };
+        if (pendingProfileAvatar !== null) {
+          patch.avatarImage = pendingProfileAvatar;
+        }
+
+        isSavingProfile = true;
+        render();
+
+        const res = await auth.updateProfile(patch);
+        isSavingProfile = false;
+        if (res && res.ok !== false) {
+          pendingProfileAvatar = null;
+          pendingProfileDraft = null;
+          settingsMsg = "Lab member profile updated.";
+        } else {
+          settingsMsg = (res && res.error) || "Unable to update profile.";
+        }
         renderHeader(null);
         render();
       });
