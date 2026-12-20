@@ -2008,7 +2008,20 @@
     reviewState.loadedForUid = uid;
     render();
 
-    const res = await auth.listPendingStudentVerifications();
+    let res;
+    try {
+      res = await Promise.race([
+        auth.listPendingStudentVerifications(),
+        new Promise((_, reject) =>
+          window.setTimeout(
+            () => reject(new Error("Timed out loading pending student ID reviews.")),
+            10000
+          )
+        ),
+      ]);
+    } catch (err) {
+      res = { ok: false, error: (err && err.message) || "Unable to load pending ID reviews." };
+    }
     reviewState.loading = false;
     if (!res.ok) {
       reviewState.error = res.error || "Unable to load pending ID reviews.";

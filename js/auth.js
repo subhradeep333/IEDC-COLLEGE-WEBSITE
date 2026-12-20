@@ -163,7 +163,10 @@
   let unsubInventory = null;
   let cloudInitError = "";
 
-  function notify() {
+  let notifyQueued = false;
+
+  function flushNotify() {
+    notifyQueued = false;
     listeners.forEach((fn) => {
       try {
         fn();
@@ -171,6 +174,16 @@
         // Ignore subscriber error
       }
     });
+  }
+
+  function notify() {
+    if (notifyQueued) return;
+    notifyQueued = true;
+    if (typeof queueMicrotask === "function") {
+      queueMicrotask(flushNotify);
+    } else {
+      Promise.resolve().then(flushNotify);
+    }
   }
 
   function commit(updater) {
@@ -766,22 +779,57 @@
     }
   }
 
+  let readySettled = false;
   let readyResolve;
   const readyPromise = new Promise((resolve) => {
-    readyResolve = resolve;
+    readyResolve = (val) => {
+      if (readySettled) return;
+      readySettled = true;
+      resolve(val);
+    };
   });
+
+  function withTimeout(promise, ms, timeoutMessage) {
+    let timer = 0;
+    return Promise.race([
+      promise,
+      new Promise((_, reject) => {
+        timer = window.setTimeout(
+          () => reject(new Error(timeoutMessage || "Network request timed out.")),
+          ms
+        );
+      }),
+    ]).finally(() => {
+      if (timer) window.clearTimeout(timer);
+    });
+  }
 
   if (!cloudConfigured) {
     readyResolve(true);
   } else {
+    const startupWatchdog = window.setTimeout(() => {
+      if (!fbReady) {
+        fbReady = true;
+        cloudInitError =
+          cloudInitError ||
+          "Firebase connection timed out. Showing offline/cached state.";
+        readyResolve(false);
+        notify();
+      }
+    }, 8000);
+
     (async function initFirebase() {
       try {
         const base = `https://www.gstatic.com/firebasejs/${FIREBASE_SDK_VERSION}`;
-        const [appMod, authMod, fsMod] = await Promise.all([
-          import(`${base}/firebase-app.js`),
-          import(`${base}/firebase-auth.js`),
-          import(`${base}/firebase-firestore.js`),
-        ]);
+        const [appMod, authMod, fsMod] = await withTimeout(
+          Promise.all([
+            import(`${base}/firebase-app.js`),
+            import(`${base}/firebase-auth.js`),
+            import(`${base}/firebase-firestore.js`),
+          ]),
+          8000,
+          "Timed out loading Firebase SDK."
+        );
 
         const app = appMod.initializeApp(window.IEDC_FIREBASE_CONFIG);
         const auth = authMod.getAuth(app);
@@ -841,6 +889,7 @@
             cloudSavedNotes = {};
             cloudBookings = [];
             cloudProductOrders = [];
+            window.clearTimeout(startupWatchdog);
             fbReady = true;
             readyResolve(true);
             notify();
@@ -867,6 +916,7 @@
               "Signed in, but failed to load member profile from Firestore."
             );
           } finally {
+            window.clearTimeout(startupWatchdog);
             fbReady = true;
             readyResolve(true);
             notify();
@@ -934,6 +984,7 @@
           // Ignore inventory listener error
         }
       } catch (err) {
+        window.clearTimeout(startupWatchdog);
         cloudInitError = formatFirebaseError(
           err,
           "Failed to initialize Firebase Web SDK."

@@ -57,12 +57,21 @@
     render();
 
     try {
-      const [revRes, usersRes, bkRes, ordRes, allowRes] = await Promise.all([
+      const fetchAll = Promise.all([
         auth.listPendingStudentVerifications(),
         auth.adminListUsers(),
         auth.adminListAllBookings(),
         auth.adminListProductOrders(),
         auth.adminListAllowlists(),
+      ]);
+      const [revRes, usersRes, bkRes, ordRes, allowRes] = await Promise.race([
+        fetchAll,
+        new Promise((_, reject) =>
+          window.setTimeout(
+            () => reject(new Error("Timed out syncing admin workspace from Firestore.")),
+            10000
+          )
+        ),
       ]);
 
       state.pendingStudents = revRes.ok ? revRes.students || [] : [];

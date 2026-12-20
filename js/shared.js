@@ -977,6 +977,21 @@
     );
     const shortcutHint = isMac ? "⌘K" : "Ctrl K";
 
+    const headerSig = JSON.stringify([
+      activeKey || "",
+      currentPath,
+      user ? user.uid || user.id || "" : "",
+      user ? user.name || "" : "",
+      user ? user.avatarImage || "" : "",
+      isAdmin,
+      savedSlugs.length,
+      banner ? [Boolean(banner.enabled), banner.tone || "", banner.message || "", banner.ctaLabel || "", banner.href || ""] : null,
+    ]);
+    if (header.dataset.renderSig === headerSig) {
+      return;
+    }
+    header.dataset.renderSig = headerSig;
+
     const desktopLinks = siteConfig.navLinks
       .map((item) => {
         const isActive = item.key === activeKey;
