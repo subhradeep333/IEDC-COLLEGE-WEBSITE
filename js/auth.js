@@ -790,7 +790,7 @@
         readyResolve(false);
         notify();
       }
-    }, 8000);
+    }, 12000);
 
     (async function initFirebase() {
       try {
@@ -801,13 +801,22 @@
             import(`${base}/firebase-auth.js`),
             import(`${base}/firebase-firestore.js`),
           ]),
-          8000,
+          12000,
           "Timed out loading Firebase SDK."
         );
 
         const app = appMod.initializeApp(window.IEDC_FIREBASE_CONFIG);
         const auth = authMod.getAuth(app);
-        const db = fsMod.getFirestore(app);
+        let db;
+        try {
+          db = typeof fsMod.initializeFirestore === "function"
+            ? fsMod.initializeFirestore(app, {
+                experimentalAutoDetectLongPolling: true,
+              })
+            : fsMod.getFirestore(app);
+        } catch {
+          db = fsMod.getFirestore(app);
+        }
 
         if (window.IEDC_FIREBASE_CONFIG.measurementId) {
           import(`${base}/firebase-analytics.js`)
@@ -839,6 +848,8 @@
           sendEmailVerification: authMod.sendEmailVerification,
           GoogleAuthProvider: authMod.GoogleAuthProvider,
           signInWithPopup: authMod.signInWithPopup,
+          signInWithRedirect: authMod.signInWithRedirect,
+          getRedirectResult: authMod.getRedirectResult,
           updateAuthProfile: authMod.updateProfile,
           doc: fsMod.doc,
           getDoc: fsMod.getDoc,
@@ -897,6 +908,13 @@
           }
         });
 
+        const snapshotDelivered = {
+          projects: false,
+          siteSettings: false,
+          inventory: false,
+          directory: false,
+        };
+
         try {
           unsubProjects = fsMod.onSnapshot(
             fsMod.collection(db, "projects"),
@@ -909,6 +927,7 @@
                 String(b.createdAt || "").localeCompare(String(a.createdAt || ""))
               );
               cloudProjects = rows;
+              snapshotDelivered.projects = true;
               notify();
             },
             () => {
@@ -929,6 +948,7 @@
                     docSnap.data()
                   )
                 : null;
+              snapshotDelivered.siteSettings = true;
               notify();
             },
             () => {
@@ -948,6 +968,7 @@
                 nextMap[docSnap.id] = Object.assign({ id: docSnap.id }, docSnap.data());
               });
               cloudInventory = nextMap;
+              snapshotDelivered.inventory = true;
               notify();
             },
             () => {
@@ -956,6 +977,75 @@
           );
         } catch {
           // Ignore inventory listener error
+        }
+
+        try {
+          if (typeof authMod.getRedirectResult === "function") {
+            authMod.getRedirectResult(auth).catch(() => {});
+          }
+        } catch {
+          // Ignore redirect check error
+        }
+
+        async function syncPublicFirestoreFallback() {
+          if (!db || !fsMod.getDocs || !fsMod.collection) return;
+          try {
+            const projSnap = await fsMod.getDocs(fsMod.collection(db, "projects"));
+            const rows = [];
+            projSnap.forEach((docSnap) => {
+              rows.push(Object.assign({ slug: docSnap.id }, docSnap.data()));
+            });
+            rows.sort((a, b) =>
+              String(b.createdAt || "").localeCompare(String(a.createdAt || ""))
+            );
+            cloudProjects = rows;
+            snapshotDelivered.projects = true;
+          } catch {
+            // Ignore fallback error
+          }
+          try {
+            const setSnap = await fsMod.getDoc(
+              fsMod.doc(db, "siteSettings", "global")
+            );
+            cloudSiteSettings = setSnap.exists()
+              ? Object.assign(
+                  JSON.parse(JSON.stringify(DEFAULT_SITE_SETTINGS)),
+                  setSnap.data()
+                )
+              : null;
+            snapshotDelivered.siteSettings = true;
+          } catch {
+            // Ignore fallback error
+          }
+          try {
+            const invSnap = await fsMod.getDocs(fsMod.collection(db, "inventory"));
+            const nextMap = {};
+            invSnap.forEach((docSnap) => {
+              nextMap[docSnap.id] = Object.assign({ id: docSnap.id }, docSnap.data());
+            });
+            cloudInventory = nextMap;
+            snapshotDelivered.inventory = true;
+          } catch {
+            // Ignore fallback error
+          }
+          try {
+            const dirSnap = await fsMod.getDocs(
+              fsMod.collection(db, "memberDirectory")
+            );
+            const dirRows = [];
+            dirSnap.forEach((docSnap) => {
+              const d = docSnap.data();
+              dirRows.push(Object.assign({ uid: docSnap.id, id: docSnap.id }, d));
+            });
+            dirRows.sort((a, b) =>
+              String(a.name || "").localeCompare(String(b.name || ""))
+            );
+            cloudDirectory = dirRows;
+            snapshotDelivered.directory = true;
+          } catch {
+            // Ignore fallback error
+          }
+          notify();
         }
 
         try {
@@ -971,6 +1061,7 @@
                 String(a.name || "").localeCompare(String(b.name || ""))
               );
               cloudDirectory = rows;
+              snapshotDelivered.directory = true;
               notify();
             },
             () => {
@@ -980,6 +1071,33 @@
         } catch {
           // Ignore directory listener error
         }
+
+        window.setTimeout(() => {
+          if (
+            !snapshotDelivered.projects ||
+            !snapshotDelivered.siteSettings ||
+            !snapshotDelivered.inventory ||
+            !snapshotDelivered.directory
+          ) {
+            syncPublicFirestoreFallback();
+          }
+        }, 2500);
+
+        let lastHiddenAt = 0;
+        window.addEventListener("online", () => {
+          syncPublicFirestoreFallback();
+        });
+        document.addEventListener("visibilitychange", () => {
+          if (document.visibilityState === "hidden") {
+            lastHiddenAt = Date.now();
+          } else if (
+            document.visibilityState === "visible" &&
+            lastHiddenAt &&
+            Date.now() - lastHiddenAt > 10000
+          ) {
+            syncPublicFirestoreFallback();
+          }
+        });
       } catch (err) {
         window.clearTimeout(startupWatchdog);
         cloudInitError = formatFirebaseError(
@@ -1679,7 +1797,21 @@
     }
     try {
       const provider = new fbServices.GoogleAuthProvider();
-      const cred = await fbServices.signInWithPopup(fbServices.auth, provider);
+      let cred;
+      try {
+        cred = await fbServices.signInWithPopup(fbServices.auth, provider);
+      } catch (popupErr) {
+        const pCode = (popupErr && popupErr.code) || "";
+        if (
+          (pCode === "auth/popup-blocked" ||
+            pCode === "auth/operation-not-supported-in-this-environment") &&
+          typeof fbServices.signInWithRedirect === "function"
+        ) {
+          await fbServices.signInWithRedirect(fbServices.auth, provider);
+          return { ok: true, redirecting: true };
+        }
+        throw popupErr;
+      }
       const email = String((cred.user && cred.user.email) || "")
         .trim()
         .toLowerCase();
