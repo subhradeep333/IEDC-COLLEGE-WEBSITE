@@ -274,6 +274,7 @@
     const back = card.querySelector(".dev-flip-back");
     card.dataset.flipped = flipped ? "1" : "0";
     card.setAttribute("aria-expanded", flipped ? "true" : "false");
+    card.style.order = flipped ? "-1" : "";
     card.classList.toggle("sm:col-span-2", flipped);
     card.classList.toggle("lg:col-span-4", flipped);
     card.classList.toggle("is-expanded", flipped);
@@ -408,9 +409,10 @@
       if (nextFlipped) {
         animateExpandedContent(targetCard);
         requestAnimationFrame(() => {
-          const rect = targetCard.getBoundingClientRect();
-          if (rect.top < 76 || rect.bottom > (window.innerHeight || 900)) {
-            targetCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          const gridRect = grid.getBoundingClientRect();
+          if (gridRect.top < 76 || gridRect.top > (window.innerHeight || 900) * 0.65) {
+            const targetTop = Math.max(0, gridRect.top + window.scrollY - 84);
+            window.scrollTo({ top: targetTop, behavior: "smooth" });
           }
         });
       }
