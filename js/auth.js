@@ -961,7 +961,8 @@
                 (b) =>
                   b &&
                   b.slug &&
-                  b.cloudSynced === false &&
+                  b.cloudSynced !== true &&
+                  !cloudProjects.some((p) => p && p.slug === b.slug) &&
                   (!b.authorUid ||
                     b.authorUid === "guest-session" ||
                     b.authorUid === firebaseUser.uid)
