@@ -1,6 +1,9 @@
 (function () {
   const STORAGE_KEY = "iedc_lab_workbench_v2";
   const EMAIL_LINK_STORAGE_KEY = "iedc_email_link_pending_v1";
+  const DEV_SESSION_STORAGE_KEY = "iedc_dev_session_v1";
+  const DEV_FIXED_NAME = "subhradeep";
+  const DEV_FIXED_PASS = "12345678";
 
   const DEVELOPER_ADMIN_EMAIL = "subradeeproychowdhury@gmail.com";
   const DEVELOPER_ADMIN_EMAILS = [DEVELOPER_ADMIN_EMAIL];
@@ -1040,11 +1043,36 @@
     return cloudInitError;
   }
 
+  function loadDevSession() {
+    try {
+      const raw = window.localStorage.getItem(DEV_SESSION_STORAGE_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function saveDevSession(devUser) {
+    try {
+      window.localStorage.setItem(DEV_SESSION_STORAGE_KEY, JSON.stringify(devUser));
+    } catch {
+      // Ignore storage error
+    }
+  }
+
+  function clearDevSession() {
+    try {
+      window.localStorage.removeItem(DEV_SESSION_STORAGE_KEY);
+    } catch {
+      // Ignore storage error
+    }
+  }
+
   function getUser(userArg) {
     if (userArg) return userArg;
-    if (cloudConfigured) return cloudUser;
-    if (!state.activeMemberId) return null;
-    return state.members.find((m) => m.id === state.activeMemberId) || null;
+    if (cloudConfigured) return cloudUser || loadDevSession();
+    if (!state.activeMemberId) return loadDevSession();
+    return state.members.find((m) => m.id === state.activeMemberId) || loadDevSession();
   }
 
   function isDeveloperAdmin(userArg) {
@@ -1486,6 +1514,45 @@
     const pass = String(password || "");
     const role = opts && opts.role === "faculty" ? "faculty" : opts && opts.role === "developer" ? "developer" : "student";
 
+    if (role === "developer") {
+      const devName = String((opts && opts.devName) || emailRaw || "").trim().toLowerCase();
+      if (devName !== DEV_FIXED_NAME || pass !== DEV_FIXED_PASS) {
+        return { ok: false, error: "Invalid developer name or password." };
+      }
+      const devProfile = {
+        id: "dev-subhradeep",
+        uid: "dev-subhradeep",
+        name: DEV_FIXED_NAME,
+        email: DEVELOPER_ADMIN_EMAIL,
+        department: "IEDC Core",
+        batchYear: 2026,
+        role: "Developer Admin",
+        accountType: "student",
+        facultyApproved: true,
+        clearanceLevel: "Developer Admin",
+        idVerificationStatus: "Verified",
+        emailVerified: true,
+      };
+      saveDevSession(devProfile);
+      if (cloudConfigured && sbClient) {
+        try {
+          const { data } = await sbClient.auth.signInWithPassword({
+            email: DEVELOPER_ADMIN_EMAIL,
+            password: pass,
+          });
+          if (data && data.user) {
+            const profile = await ensureMemberProfileDoc(sbClient, data.user);
+            cloudUser = profile;
+            attachUserListeners(data.user.id);
+          }
+        } catch {
+          // Local dev session remains active even without Supabase auth user
+        }
+      }
+      notify();
+      return { ok: true, user: getUser() || devProfile };
+    }
+
     if (!email || !email.includes("@")) return { ok: false, error: "Enter a valid email address." };
     if (!pass) return { ok: false, error: "Enter your password." };
 
@@ -1525,6 +1592,7 @@
   }
 
   async function signOut() {
+    clearDevSession();
     if (cloudConfigured && sbClient) {
       try {
         await sbClient.auth.signOut();

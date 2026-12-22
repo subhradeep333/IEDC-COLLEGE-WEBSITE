@@ -38,7 +38,7 @@
     "Lab In-Charge",
   ];
 
-  const DEV_FIXED_NAME = "Subradeep Roy Chowdhury";
+  const DEV_FIXED_NAME = "subhradeep";
   const DEV_FIXED_EMAIL =
     (auth.DEVELOPER_ADMIN_EMAILS && auth.DEVELOPER_ADMIN_EMAILS[0]) ||
     "subradeeproychowdhury@gmail.com";
@@ -266,7 +266,7 @@
                 <div>
                   <p class="font-semibold text-foreground">Fixed Developer Admin Account</p>
                   <p class="mt-0.5 text-muted-foreground">
-                    Sign in as <strong class="text-foreground">${escapeHtml(DEV_FIXED_NAME)}</strong> with full website and faculty review controls.
+                    Sign in with developer name <strong class="font-mono text-foreground">${escapeHtml(DEV_FIXED_NAME)}</strong> and your fixed developer password (no email required).
                   </p>
                 </div>
               </div>
@@ -309,7 +309,7 @@
             <div class="rounded-xl border border-copper/35 bg-copper-soft/50 p-5 text-sm">
               <p class="font-heading font-semibold text-foreground">Developer account is pre-configured</p>
               <p class="mt-1 text-xs text-muted-foreground">
-                The Developer Admin account for <strong class="text-foreground">${escapeHtml(DEV_FIXED_NAME)}</strong> (<span class="font-mono">${escapeHtml(DEV_FIXED_EMAIL)}</span>) does not need separate registration. Use the Developer Sign-In page with your fixed password.
+                The Developer Admin account (<strong class="font-mono text-foreground">${escapeHtml(DEV_FIXED_NAME)}</strong>) does not need separate registration. Use the Developer Sign-In tab with your name and fixed password.
               </p>
               <a href="login.html?role=developer" class="mt-4 inline-flex h-10 items-center gap-2 rounded-md bg-primary px-4 text-xs font-medium text-primary-foreground transition-colors hover:bg-lab">
                 <span>Go to Developer Sign-In</span>
@@ -435,14 +435,10 @@
                     : isDeveloper
                       ? `
               <div class="space-y-1.5">
-                <label for="dev-name" class="block text-sm font-medium text-foreground">Developer Name</label>
-                <input id="dev-name" name="devName" type="text" readonly value="${escapeHtml(DEV_FIXED_NAME)}" class="h-11 w-full rounded-lg border border-input bg-secondary/60 px-3 text-sm font-medium text-foreground outline-none" />
-              </div>
-              <div class="space-y-1.5">
-                <label for="email" class="block text-sm font-medium text-foreground">Developer Email</label>
-                <input id="email" name="email" type="email" readonly autocomplete="username" value="${escapeHtml(DEV_FIXED_EMAIL)}" class="h-11 w-full rounded-lg border border-input bg-secondary/60 px-3 font-mono text-sm text-foreground outline-none" />
-                <p id="err-email" class="hidden items-center gap-1.5 text-xs font-medium text-destructive"></p>
-                <p id="hint-email" class="text-xs text-muted-foreground">Fixed Developer Admin identity. Enter your developer password below.</p>
+                <label for="dev-name" class="block text-sm font-medium text-foreground">Developer Name <span aria-hidden="true" class="text-copper">*</span></label>
+                <input id="dev-name" name="devName" type="text" required autocomplete="username" value="${escapeHtml(draft.devName !== undefined ? draft.devName : DEV_FIXED_NAME)}" placeholder="subhradeep" class="h-11 w-full rounded-lg border border-input bg-background px-3 font-mono text-sm font-medium text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" />
+                <p id="err-dev-name" class="hidden items-center gap-1.5 text-xs font-medium text-destructive"></p>
+                <p class="text-xs text-muted-foreground">No email required. Enter developer name <span class="font-mono text-foreground">subhradeep</span> and password below.</p>
               </div>
             `
                       : `
@@ -1111,7 +1107,12 @@
           isSignUp && !isFaculty && !idCardState.dataUrl
             ? idUploadError || "Upload a clear photo of your college ID card."
             : "";
-        const emailErr = validateField("email", emailEl && emailEl.value);
+        const devNameEl = document.getElementById("dev-name");
+        const devNameErr =
+          isDeveloper && !isSignUp && !String((devNameEl && devNameEl.value) || "").trim()
+            ? "Enter the developer name."
+            : "";
+        const emailErr = isDeveloper ? "" : validateField("email", emailEl && emailEl.value);
         const pwErr = !isLinkMode
           ? validateField("password", pwInput && pwInput.value)
           : "";
@@ -1125,7 +1126,11 @@
             showFieldError("err-faculty-id", facultyIdEl, facultyIdErr);
           }
         }
-        showFieldError("err-email", emailEl, emailErr);
+        if (isDeveloper && !isSignUp) {
+          showFieldError("err-dev-name", devNameEl, devNameErr);
+        } else {
+          showFieldError("err-email", emailEl, emailErr);
+        }
         if (!isLinkMode) {
           showFieldError("err-password", pwInput, pwErr);
         }
@@ -1133,6 +1138,11 @@
         if (nameErr && nameEl) {
           if (liveStatus) liveStatus.textContent = nameErr;
           nameEl.focus();
+          return;
+        }
+        if (devNameErr && devNameEl) {
+          if (liveStatus) liveStatus.textContent = devNameErr;
+          devNameEl.focus();
           return;
         }
         if (emailErr && emailEl) {
@@ -1218,7 +1228,7 @@
               collegeIdNumber: fd.get("collegeIdNumber"),
               idCardImage: idCardState.dataUrl,
             }
-          : { email: fd.get("email"), password: fd.get("password") };
+          : { email: fd.get("email") || "", password: fd.get("password"), devName: fd.get("devName") || "" };
 
         isSubmitting = true;
         render();
@@ -1226,7 +1236,8 @@
         const result = isSignUp
           ? await auth.signUp(submitPayload)
           : await auth.signIn(submitPayload.email, submitPayload.password, {
-              expectedRole: selectedRole,
+              role: selectedRole,
+              devName: submitPayload.devName,
             });
 
         isSubmitting = false;
