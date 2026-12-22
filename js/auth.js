@@ -2460,7 +2460,7 @@
   async function adminUpdateProject(slug, patch) {
     if (!canManageSpotlight()) return { ok: false, error: "Admin or Faculty access required." };
     const cleanSlug = String(slug || "").trim();
-    const existing = getAllProjects().find((p) => p.slug === cleanSlug);
+    const existing = getAllProjects({ includeHidden: true, includeUnapproved: true }).find((p) => p.slug === cleanSlug);
     if (!existing) return { ok: false, error: "Project not found." };
 
     const next = Object.assign({}, existing, patch || {}, { updatedAt: new Date().toISOString() });
@@ -2611,7 +2611,7 @@
     };
     const syncProjects = async () => {
       await refreshPublicCollections();
-      if (typeof h.onProjects === "function") h.onProjects(getAllProjects());
+      if (typeof h.onProjects === "function") h.onProjects(getAllProjects({ includeHidden: true, includeUnapproved: true }));
     };
 
     syncUsers();
