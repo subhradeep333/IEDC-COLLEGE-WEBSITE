@@ -541,7 +541,7 @@
         </div>
 
         ${(() => {
-          const approvedPool = allProjects.filter(
+          const approvedPool = all.filter(
             (p) =>
               p &&
               p.slug &&
