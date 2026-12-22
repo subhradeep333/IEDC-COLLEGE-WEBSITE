@@ -540,6 +540,51 @@
           </div>
         </div>
 
+        ${(() => {
+          const approvedPool = allProjects.filter(
+            (p) =>
+              p &&
+              p.slug &&
+              !hiddenSet.has(p.slug) &&
+              (!p.trackingStatus ||
+                p.trackingStatus === "Approved" ||
+                p.trackingStatus === "Published")
+          );
+          const spotlightProj = settings.featuredSlug
+            ? approvedPool.find((p) => p.slug === settings.featuredSlug) || null
+            : null;
+          return `
+            <div class="flex flex-col gap-3 rounded-xl border border-lab/30 bg-lab-soft/35 p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div class="min-w-0">
+                <p class="font-mono text-xs font-semibold uppercase tracking-wider text-lab">Homepage Spotlight</p>
+                <p class="mt-0.5 text-xs text-muted-foreground">
+                  ${
+                    spotlightProj
+                      ? `Currently featuring <strong class="text-foreground">${escapeHtml(spotlightProj.title)}</strong> on the homepage hero &amp; Build of the Month.`
+                      : "Auto-selecting the latest approved build. Pick a project below to pin it to the Homepage Spotlight."
+                  }
+                </p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <select id="admin-proj-spotlight" aria-label="Homepage Spotlight project" class="h-9 rounded-md border border-input bg-card px-2.5 text-xs text-foreground outline-none">
+                  <option value="">Auto (Latest Approved Build)</option>
+                  ${approvedPool
+                    .map(
+                      (p) =>
+                        `<option value="${escapeHtml(p.slug)}" ${settings.featuredSlug === p.slug ? "selected" : ""}>${escapeHtml(p.title)}</option>`
+                    )
+                    .join("")}
+                </select>
+                ${
+                  settings.featuredSlug
+                    ? `<button type="button" id="admin-clear-spotlight" class="inline-flex h-9 cursor-pointer items-center rounded-md border border-border bg-card px-3 text-xs font-medium text-foreground hover:bg-muted">Clear</button>`
+                    : ""
+                }
+              </div>
+            </div>
+          `;
+        })()}
+
         <div class="space-y-3">
           ${(() => {
             const pendingQueue = visible.filter(
@@ -638,7 +683,7 @@
                 `
                     : ""
                 }
-                <button type="button" data-feature-proj="${escapeHtml(p.slug)}" class="inline-flex h-8 cursor-pointer items-center rounded-sm border border-border bg-card px-2.5 text-xs font-medium hover:border-lab/40 hover:text-lab">${isFeatured ? "Featured" : "Set Featured"}</button>
+                <button type="button" data-feature-proj="${escapeHtml(p.slug)}" class="inline-flex h-8 cursor-pointer items-center rounded-sm border ${isFeatured ? "border-lab/40 bg-lab-soft text-lab" : "border-border bg-card hover:border-lab/40 hover:text-lab"} px-2.5 text-xs font-medium">${isFeatured ? "Homepage Spotlight ✓" : "Homepage Spotlight"}</button>
                 <button type="button" data-toggle-selected="${escapeHtml(p.slug)}" class="inline-flex h-8 cursor-pointer items-center rounded-sm border ${isSelected ? "border-copper/40 bg-copper-soft text-copper" : "border-border bg-card hover:border-copper/40 hover:text-copper"} px-2.5 text-xs font-medium">${isSelected ? "Selected ✓" : "Add to Selected"}</button>
                 <button type="button" data-hide-proj="${escapeHtml(p.slug)}" class="inline-flex h-8 cursor-pointer items-center rounded-sm border border-border bg-card px-2.5 text-xs font-medium hover:bg-muted">${isHidden ? "Restore to Site" : "Hide from Site"}</button>
                 ${
@@ -1183,11 +1228,42 @@
       });
     });
 
+    const spotlightSel = document.getElementById("admin-proj-spotlight");
+    if (spotlightSel) {
+      spotlightSel.addEventListener("change", async () => {
+        const slug = spotlightSel.value || "";
+        const res = await auth.updateSiteSettings({ featuredSlug: slug });
+        state.actionMsg = res.ok
+          ? slug
+            ? `Homepage Spotlight updated to ${slug}.`
+            : "Homepage Spotlight reset to Auto (Latest Approved Build)."
+          : "";
+        state.errorMsg = res.ok ? "" : res.error;
+        render();
+      });
+    }
+
+    const clearSpotlightBtn = document.getElementById("admin-clear-spotlight");
+    if (clearSpotlightBtn) {
+      clearSpotlightBtn.addEventListener("click", async () => {
+        const res = await auth.updateSiteSettings({ featuredSlug: "" });
+        state.actionMsg = res.ok ? "Homepage Spotlight cleared." : "";
+        state.errorMsg = res.ok ? "" : res.error;
+        render();
+      });
+    }
+
     root.querySelectorAll("[data-feature-proj]").forEach((btn) => {
       btn.addEventListener("click", async () => {
         const slug = btn.getAttribute("data-feature-proj") || "";
-        const res = await auth.updateSiteSettings({ featuredSlug: slug });
-        state.actionMsg = res.ok ? `Homepage Spotlight updated to ${slug}.` : "";
+        const curFeatured = (auth.getSiteSettings && auth.getSiteSettings().featuredSlug) || "";
+        const nextSlug = curFeatured === slug ? "" : slug;
+        const res = await auth.updateSiteSettings({ featuredSlug: nextSlug });
+        state.actionMsg = res.ok
+          ? nextSlug
+            ? `Homepage Spotlight updated to ${nextSlug}.`
+            : "Homepage Spotlight cleared."
+          : "";
         state.errorMsg = res.ok ? "" : res.error;
         render();
       });
