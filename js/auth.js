@@ -1583,19 +1583,37 @@
         emailVerified: true,
       };
       saveDevSession(devProfile);
-      if (cloudConfigured && sbClient) {
-        try {
-          const { data } = await sbClient.auth.signInWithPassword({
-            email: DEVELOPER_ADMIN_EMAIL,
-            password: pass,
-          });
-          if (data && data.user) {
-            const profile = await ensureMemberProfileDoc(sbClient, data.user);
-            cloudUser = profile;
-            attachUserListeners(data.user.id);
+      if (cloudConfigured) {
+        await readyPromise;
+        if (sbClient) {
+          try {
+            let authRes = await sbClient.auth.signInWithPassword({
+              email: DEVELOPER_ADMIN_EMAIL,
+              password: pass,
+            });
+            if (authRes.error || !authRes.data || !authRes.data.user) {
+              authRes = await sbClient.auth.signUp({
+                email: DEVELOPER_ADMIN_EMAIL,
+                password: pass,
+                options: {
+                  data: {
+                    name: DEV_FIXED_NAME,
+                    department: "IEDC Core",
+                    batchYear: 2026,
+                    role: "Developer Admin",
+                    accountType: "student",
+                  },
+                },
+              });
+            }
+            if (authRes.data && authRes.data.user && authRes.data.session) {
+              const profile = await ensureMemberProfileDoc(sbClient, authRes.data.user, devProfile);
+              cloudUser = profile;
+              attachUserListeners(authRes.data.user.id);
+            }
+          } catch {
+            // Local dev session remains active even without Supabase auth user
           }
-        } catch {
-          // Local dev session remains active even without Supabase auth user
         }
       }
       notify();
@@ -2228,14 +2246,15 @@
           .from("users")
           .select("*")
           .eq("id_verification_status", "Pending Review");
-        if (error) return { ok: false, error: formatSupabaseError(error, "Unable to load verification queue."), items: [] };
-        return { ok: true, items: (data || []).map(mapDbUserToApp) };
+        if (error) return { ok: false, error: formatSupabaseError(error, "Unable to load verification queue."), students: [], items: [] };
+        const list = (data || []).map(mapDbUserToApp);
+        return { ok: true, students: list, items: list };
       } catch (err) {
-        return { ok: false, error: formatSupabaseError(err, "Unable to load verification queue."), items: [] };
+        return { ok: false, error: formatSupabaseError(err, "Unable to load verification queue."), students: [], items: [] };
       }
     }
     const items = (state.members || []).filter((m) => m.idVerificationStatus === "Pending Review");
-    return { ok: true, items };
+    return { ok: true, students: items, items };
   }
 
   async function reviewStudentIdVerification(targetUid, decision, note) {
@@ -2498,14 +2517,20 @@
         if (typeof h.onAdminAllowlist === "function") h.onAdminAllowlist(res.admins);
       }
     };
+    const syncProjects = async () => {
+      await refreshPublicCollections();
+      if (typeof h.onProjects === "function") h.onProjects(getAllProjects());
+    };
 
     syncUsers();
     syncOrders();
     syncLists();
+    syncProjects();
 
     const ch = sbClient
       .channel(`iedc-admin-rt-${Date.now()}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "users" }, syncUsers)
+      .on("postgres_changes", { event: "*", schema: "public", table: "projects" }, syncProjects)
       .on("postgres_changes", { event: "*", schema: "public", table: "product_orders" }, syncOrders)
       .on("postgres_changes", { event: "*", schema: "public", table: "faculty_allowlist" }, syncLists)
       .on("postgres_changes", { event: "*", schema: "public", table: "admin_allowlist" }, syncLists)

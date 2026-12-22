@@ -82,7 +82,7 @@
         fetchAll,
         new Promise((_, reject) =>
           window.setTimeout(
-            () => reject(new Error("Timed out syncing admin workspace from Firestore.")),
+            () => reject(new Error("Timed out syncing admin workspace from Supabase.")),
             10000
           )
         ),
@@ -122,6 +122,9 @@
       },
       onOrders(rows) {
         state.orders = rows;
+        renderPreserveInputFocus();
+      },
+      onProjects() {
         renderPreserveInputFocus();
       },
       onFacultyAllowlist(emails) {
@@ -445,8 +448,8 @@
 
         <section class="rounded-2xl border border-border bg-card p-6 lg:col-span-4 space-y-5">
           <div>
-            <h2 class="font-heading text-lg font-semibold">Firestore Allowlists</h2>
-            <p class="mt-1 text-xs text-muted-foreground">Pre-authorize faculty emails or additional developer admins directly in Firestore rules.</p>
+            <h2 class="font-heading text-lg font-semibold">Supabase Allowlists</h2>
+            <p class="mt-1 text-xs text-muted-foreground">Pre-authorize faculty emails or additional developer admins in Supabase RLS.</p>
           </div>
 
           <div class="space-y-3 rounded-xl border border-border bg-background p-4">
@@ -812,10 +815,11 @@
       renderSignedOutGate();
       return;
     }
-    if (!auth.isDeveloperAdmin(user)) {
+    if (!auth.canManageSpotlight(user)) {
       renderAccessDenied(user);
       return;
     }
+    const isDevAdmin = auth.isDeveloperAdmin(user);
 
     const myUid = user.uid || user.id;
     if (state.loadedForUid !== myUid && !state.loading) {
@@ -832,7 +836,7 @@
     const tabDefs = [
       { id: "overview", label: "Overview" },
       { id: "reviews", label: `Student ID Reviews (${state.pendingStudents.length})` },
-      { id: "users", label: `Users & Faculty (${state.users.length})` },
+      ...(isDevAdmin ? [{ id: "users", label: `Users & Faculty (${state.users.length})` }] : []),
       {
         id: "projects",
         label:
@@ -847,7 +851,7 @@
     let panelHtml = "";
     if (state.activeTab === "overview") panelHtml = renderOverviewTab(allProjects, settings);
     else if (state.activeTab === "reviews") panelHtml = renderReviewsTab();
-    else if (state.activeTab === "users") panelHtml = renderUsersTab(user);
+    else if (state.activeTab === "users" && isDevAdmin) panelHtml = renderUsersTab(user);
     else if (state.activeTab === "projects") panelHtml = renderProjectsTab(settings);
     else if (state.activeTab === "ops") panelHtml = renderOpsTab();
     else panelHtml = renderSettingsTab(settings);
@@ -857,11 +861,11 @@
         <div class="flex flex-col justify-between gap-4 md:flex-row md:items-center">
           <div>
             <div class="flex flex-wrap items-center gap-2">
-              <span class="rounded bg-copper-soft px-2 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-copper">Developer Admin Console</span>
-              <span class="rounded bg-lab-soft px-2 py-0.5 font-mono text-[11px] font-medium text-lab">Full Website + Faculty Control</span>
+              <span class="rounded bg-copper-soft px-2 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-copper">${isDevAdmin ? "Developer Admin Console" : "Faculty Review Console"}</span>
+              <span class="rounded bg-lab-soft px-2 py-0.5 font-mono text-[11px] font-medium text-lab">${isDevAdmin ? "Full Website + Faculty Control" : "ID & Project Review + Spotlight"}</span>
             </div>
             <h1 class="mt-2 font-heading text-2xl font-bold text-foreground sm:text-3xl">${escapeHtml(user.name)}</h1>
-            <p class="mt-1 font-mono text-xs text-muted-foreground">${escapeHtml(user.email || "")} · ${state.loading ? "Syncing live records…" : "Real-time Firestore sync active"}</p>
+            <p class="mt-1 font-mono text-xs text-muted-foreground">${escapeHtml(user.email || "")} · ${state.loading ? "Syncing live records…" : "Real-time Supabase sync active"}</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <a href="profile.html" class="inline-flex h-9 items-center rounded-md border border-border bg-background px-3 text-xs font-medium hover:bg-muted">Member Workbench</a>
@@ -1233,7 +1237,7 @@
         const res = await auth.deleteSubmittedBuild(slug);
         if (res && res.ok === false) {
           state.actionMsg = "";
-          state.errorMsg = res.error || "Unable to delete project from Firestore.";
+          state.errorMsg = res.error || "Unable to delete project from Supabase.";
         } else {
           state.errorMsg = "";
           state.actionMsg = `Deleted submitted project ${slug}.`;

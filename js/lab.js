@@ -323,7 +323,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <p class="font-medium text-foreground">Booking as ${escapeHtml(user.name)} (${escapeHtml(user.department)}) · <span class="font-mono text-xs text-lab">${escapeHtml(idStatus)}</span></p>
-            <p class="mt-0.5 text-muted-foreground">${bookings.length} active reservation${bookings.length === 1 ? "" : "s"} ${isCloud ? "synced in Cloud Firestore" : "in your workbench"}.</p>
+            <p class="mt-0.5 text-muted-foreground">${bookings.length} active reservation${bookings.length === 1 ? "" : "s"} ${isCloud ? "synced in Supabase" : "in your workbench"}.</p>
           </div>
           <a href="profile.html?tab=bookings" class="inline-flex h-7 items-center gap-1 rounded-sm border border-border bg-background px-2.5 text-xs font-medium hover:bg-muted">
             <span>Manage All</span>
@@ -334,7 +334,7 @@
     } else {
       bookingStatusEl.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <p class="text-muted-foreground">${isCloud ? "Sign in to sync bench reservations to Cloud Firestore." : "Sign in to manage and persist your bench reservations."}</p>
+          <p class="text-muted-foreground">${isCloud ? "Sign in to sync bench reservations to Supabase." : "Sign in to manage and persist your bench reservations."}</p>
           <a href="login.html" class="inline-flex h-7 items-center rounded-sm border border-border bg-background px-2.5 text-xs font-medium hover:bg-muted">Sign In</a>
         </div>
       `;

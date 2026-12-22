@@ -1903,7 +1903,19 @@
       reviewState.needsApproval = Boolean(res.needsApproval);
       reviewState.students = [];
     } else {
-      reviewState.students = res.students || [];
+      reviewState.students = res.students || res.items || [];
+    }
+    if (
+      auth &&
+      typeof auth.subscribeAdminRealtime === "function" &&
+      !reviewState.rtUnsub
+    ) {
+      reviewState.rtUnsub = auth.subscribeAdminRealtime({
+        onPendingIds(items) {
+          reviewState.students = Array.isArray(items) ? items : [];
+          render();
+        },
+      });
     }
     render();
   }

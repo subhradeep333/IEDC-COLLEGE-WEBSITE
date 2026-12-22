@@ -177,8 +177,8 @@
         href: "profile.html",
         pageLabel: "profile.html",
         summary:
-          "Firebase authentication, Firestore security rules, saved build bookmarks, reservation history, and role-based workbench controls.",
-        stack: ["Firebase Auth", "Firestore Rules", "State Sync"],
+          "Supabase authentication, PostgreSQL Row Level Security, saved build bookmarks, and role-based workbench controls.",
+        stack: ["Supabase Auth", "PostgreSQL RLS", "State Sync"],
         developerIds: ["subhradeep-roy-chowdhury"],
       },
       {

@@ -397,7 +397,7 @@
                       Check <span class="font-mono text-lab">${escapeHtml(draft.email)}</span>
                     </p>
                     <p class="mt-1 text-xs leading-relaxed text-muted-foreground">
-                      Open the email from Firebase Authentication and click the verification link to ${isSignUp ? "verify your email and create your workbench profile" : "sign in directly to your workbench"}.
+                      Open the verification email and click the link to ${isSignUp ? "verify your email and create your workbench profile" : "sign in directly to your workbench"}.
                     </p>
                   </div>
                   <button type="button" id="link-change-email-btn" class="inline-flex h-8 shrink-0 cursor-pointer items-center rounded-md border border-border bg-card px-2.5 text-xs font-medium text-foreground hover:border-lab/40 hover:text-lab">
@@ -451,7 +451,7 @@
                     isFaculty
                       ? `Accepted official faculty domains: ${escapeHtml(allowedDomainText)}.`
                       : isLinkMode
-                        ? "We will send a free Firebase sign-in & verification link to this email."
+                        ? "We will send a sign-in & verification link to this email."
                         : isSignUp
                           ? "Used for bench reservation confirmations and lab peer reviews."
                           : "Enter your registered campus email to sign in."

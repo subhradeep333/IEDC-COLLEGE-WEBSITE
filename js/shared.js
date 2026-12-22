@@ -1006,7 +1006,10 @@
     const auth = window.IEDCAuth;
     const user = auth ? auth.getUser() : null;
     const isAdmin = Boolean(
-      user && auth && auth.isDeveloperAdmin && auth.isDeveloperAdmin(user)
+      user &&
+        auth &&
+        ((auth.isDeveloperAdmin && auth.isDeveloperAdmin(user)) ||
+          (auth.canManageSpotlight && auth.canManageSpotlight(user)))
     );
     const savedSlugs = auth ? auth.getSavedSlugs() : [];
     const siteSettings =
