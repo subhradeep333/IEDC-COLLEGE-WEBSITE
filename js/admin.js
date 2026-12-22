@@ -743,10 +743,6 @@
     const bays = Array.isArray(siteConfig.labBays) ? siteConfig.labBays : [];
     const bayOverrides = settings.labBayStatuses || {};
 
-    const pendingProjCount = allProjects.filter(
-      (p) => (p.trackingStatus || "Pending Review") === "Pending Review"
-    ).length;
-
     return `
       <div class="grid gap-6 lg:grid-cols-12">
         <section class="rounded-2xl border border-border bg-card p-6 lg:col-span-7 space-y-5">
@@ -807,7 +803,7 @@
             ${(() => {
               const selSlugs = Array.isArray(settings.selectedSlugs) ? settings.selectedSlugs : [];
               if (selSlugs.length === 0) {
-                return `<p class="rounded-lg border border-dashed border-border bg-background p-3 text-xs text-muted-foreground">No builds pinned yet. Open <strong>Projects &amp; Products</strong> and click <strong>Add to Selected</strong> on any build.</p>`;
+                return `<p class="rounded-lg border border-dashed border-border bg-background p-3 text-xs text-muted-foreground">No builds pinned yet. Open <strong>Projects</strong> or <strong>Products</strong> and click <strong>Add to Selected</strong> on any build.</p>`;
               }
               const allMap = new Map(auth.getAllProjects({ includeHidden: true, includeUnapproved: true }).map((p) => [p.slug, p]));
               return `<div class="space-y-2">${selSlugs
