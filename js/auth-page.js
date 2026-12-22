@@ -366,7 +366,7 @@
                 ${ICONS.shieldCheck("size-5 shrink-0 text-lab")}
                 <div>
                   <p class="font-heading font-semibold text-foreground">Verifying your email link…</p>
-                  <p class="mt-0.5 text-xs text-muted-foreground">Completing Firebase Authentication for ${escapeHtml(draft.email || "your account")}.</p>
+                  <p class="mt-0.5 text-xs text-muted-foreground">Completing Supabase Authentication for ${escapeHtml(draft.email || "your account")}.</p>
                 </div>
               </div>
             `
@@ -409,7 +409,7 @@
                   emailLinkState.previewLink
                     ? `
                   <div role="status" class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-copper/30 bg-copper-soft px-3 py-2.5 text-xs">
-                    <span class="font-medium text-foreground">Local preview mode (Firebase disabled):</span>
+                    <span class="font-medium text-foreground">Local preview mode (Supabase disabled):</span>
                     <a href="${escapeHtml(emailLinkState.previewLink)}" class="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 font-medium text-primary-foreground hover:bg-lab">
                       <span>Simulate Clicking Email Link</span>
                       ${ICONS.arrowRight("size-3.5")}
@@ -504,7 +504,7 @@
                     <p class="text-muted-foreground">
                       ${
                         isCloud
-                          ? "Enter your college email above and click below to send a Firebase password reset link."
+                          ? "Enter your college email above and click below to send a Supabase password reset link."
                           : 'Use your registered lab password, or email <a href="mailto:iedc-hardware@college.edu" class="font-medium text-lab underline">iedc-hardware@college.edu</a> for makerspace credential assistance.'
                       }
                     </p>

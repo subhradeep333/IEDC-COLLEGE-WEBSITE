@@ -550,7 +550,7 @@
         resubmitStatusEl.classList.remove("hidden", "text-lab", "text-destructive");
         if (res && res.ok) {
           resubmitStatusEl.classList.add("text-lab");
-          resubmitStatusEl.textContent = "Re-submitted to Firebase for Developer Admin approval.";
+          resubmitStatusEl.textContent = "Re-submitted to Supabase for Developer Admin approval.";
         } else {
           resubmitStatusEl.classList.add("text-destructive");
           resubmitStatusEl.textContent = (res && res.error) || "Unable to re-submit project.";

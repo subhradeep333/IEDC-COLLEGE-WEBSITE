@@ -219,7 +219,7 @@
           `
               : `
           <div class="mt-8 border-t border-border pt-6 text-xs text-muted-foreground">
-            Synced with <strong class="font-medium text-foreground">Firebase Auth &amp; Cloud Firestore</strong>. Sign in above to restore your saved builds and clearance status.
+            Synced with <strong class="font-medium text-foreground">Supabase Auth &amp; PostgreSQL</strong>. Sign in above to restore your saved builds and clearance status.
           </div>
           `
           }
@@ -1534,7 +1534,7 @@
         const res = await auth.resubmitBuild(slug);
         resubmitBusySlug = "";
         if (res && res.ok) {
-          resubmitMsg = "Project re-submitted to Firebase and queued for Developer Admin approval.";
+          resubmitMsg = "Project re-submitted to Supabase and queued for Developer Admin approval.";
         } else {
           resubmitErr = (res && res.error) || "Unable to re-submit project.";
         }
@@ -1912,7 +1912,7 @@
     if (auth.isReady && !auth.isReady()) {
       root.innerHTML = `
         <div class="studio-surface-card rounded-xl border border-border bg-card p-8 text-sm text-muted-foreground">
-          Connecting to your Firebase lab workbench…
+          Connecting to your Supabase lab workbench…
         </div>
       `;
       return;

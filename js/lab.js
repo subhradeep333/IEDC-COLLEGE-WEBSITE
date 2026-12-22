@@ -1538,7 +1538,7 @@
             renderToolkitTabs();
             const nextErrEl = document.getElementById("wizard-err-banner");
             if (nextErrEl) {
-              nextErrEl.innerHTML = `${ICONS.alertCircle("size-3.5 shrink-0")}<span>${escapeHtml(cloudRes.error || "Unable to save project to Firebase database.")}</span>`;
+              nextErrEl.innerHTML = `${ICONS.alertCircle("size-3.5 shrink-0")}<span>${escapeHtml(cloudRes.error || "Unable to save project to Supabase database.")}</span>`;
               nextErrEl.classList.remove("hidden");
               nextErrEl.classList.add("flex");
             }
