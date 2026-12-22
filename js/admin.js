@@ -502,7 +502,8 @@
     `;
   }
 
-  function renderProjectsTab(settings) {
+  function renderProjectsTab(settings, mode) {
+    const isProductsTab = mode === "products";
     const all = auth.getAllProjects({ includeHidden: true, includeUnapproved: true });
     const submittedSlugs = new Set(auth.getSubmittedBuilds().map((p) => p.slug));
     const hiddenSet = new Set(settings.hiddenBuiltinSlugs || []);
@@ -512,7 +513,8 @@
 
     const visible = all.filter((p) => {
       const pType = p.projectType === "commercial" ? "commercial" : "normal";
-      if (state.projectTypeFilter !== "all" && pType !== state.projectTypeFilter) return false;
+      if (isProductsTab && pType !== "commercial") return false;
+      if (!isProductsTab && pType !== "normal") return false;
       if (!pq) return true;
       return `${p.title} ${p.slug} ${p.domain} ${p.primaryPlatform} ${p.authorName || ""}`
         .toLowerCase()
@@ -523,19 +525,18 @@
       <section class="rounded-2xl border border-border bg-card p-6 space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
           <div>
-            <h2 class="font-heading text-lg font-semibold">Projects &amp; Commercial Marketplace Control (${visible.length})</h2>
-            <p class="text-xs text-muted-foreground">Review and approve Regular Projects and Commercialized Projects independently, tune pricing/inventory, or feature homepage spotlights.</p>
+            <h2 class="font-heading text-lg font-semibold">${isProductsTab ? `Commercial Products Control (${visible.length})` : `Regular Projects Control (${visible.length})`}</h2>
+            <p class="text-xs text-muted-foreground">${
+              isProductsTab
+                ? "Review and approve Commercialized Products, manage On-Request / pricing details, and pin Homepage Spotlights."
+                : "Review and approve Regular Student Projects, feature Homepage Spotlights, and curate Selected Builds."
+            }</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <input id="admin-proj-search" type="search" value="${escapeHtml(state.projectSearch)}" placeholder="Search builds or slug…" class="h-9 rounded-md border border-input bg-background px-3 text-xs outline-none" />
-            <select id="admin-proj-type" class="h-9 rounded-md border border-input bg-background px-2.5 text-xs outline-none">
-              <option value="all" ${state.projectTypeFilter === "all" ? "selected" : ""}>All Types</option>
-              <option value="normal" ${state.projectTypeFilter === "normal" ? "selected" : ""}>Regular Projects</option>
-              <option value="commercial" ${state.projectTypeFilter === "commercial" ? "selected" : ""}>Commercialized Projects</option>
-            </select>
-            <a href="lab.html#submit" class="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground hover:bg-lab">
+            <input id="admin-proj-search" type="search" value="${escapeHtml(state.projectSearch)}" placeholder="${isProductsTab ? "Search products or slug…" : "Search projects or slug…"}" class="h-9 rounded-md border border-input bg-background px-3 text-xs outline-none" />
+            <a href="lab.html?type=${isProductsTab ? "commercial" : "normal"}#submit" class="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground hover:bg-lab">
               ${ICONS.plusCircle("size-3.5")}
-              <span>Submit Project</span>
+              <span>${isProductsTab ? "Submit Product" : "Submit Project"}</span>
             </a>
           </div>
         </div>
@@ -594,7 +595,7 @@
             return `
               <div class="rounded-xl border border-copper/40 bg-copper-soft/35 p-4 space-y-3">
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                  <p class="font-mono text-xs font-semibold text-copper">Pending Project Submissions (${pendingQueue.length})</p>
+                  <p class="font-mono text-xs font-semibold text-copper">${isProductsTab ? `Pending Product Submissions (${pendingQueue.length})` : `Pending Project Submissions (${pendingQueue.length})`}</p>
                   <span class="font-mono text-[11px] text-muted-foreground">Approve to publish to index &amp; marketplace</span>
                 </div>
                 <div class="space-y-2">
@@ -873,8 +874,12 @@
 
     const settings = auth.getSiteSettings();
     const allProjects = auth.getAllProjects({ includeHidden: true, includeUnapproved: true });
-
-    const pendingProjCount = allProjects.filter(
+    const regularProjects = allProjects.filter((p) => p.projectType !== "commercial");
+    const commercialProducts = allProjects.filter((p) => p.projectType === "commercial");
+    const pendingRegularCount = regularProjects.filter(
+      (p) => (p.trackingStatus || "Pending Review") === "Pending Review"
+    ).length;
+    const pendingCommercialCount = commercialProducts.filter(
       (p) => (p.trackingStatus || "Pending Review") === "Pending Review"
     ).length;
 
@@ -885,9 +890,16 @@
       {
         id: "projects",
         label:
-          pendingProjCount > 0
-            ? `Projects & Products (${allProjects.length} · ${pendingProjCount} Pending)`
-            : `Projects & Products (${allProjects.length})`,
+          pendingRegularCount > 0
+            ? `Projects (${regularProjects.length} · ${pendingRegularCount} Pending)`
+            : `Projects (${regularProjects.length})`,
+      },
+      {
+        id: "products",
+        label:
+          pendingCommercialCount > 0
+            ? `Products (${commercialProducts.length} · ${pendingCommercialCount} Pending)`
+            : `Products (${commercialProducts.length})`,
       },
       { id: "ops", label: `Orders (${state.orders.length})` },
       { id: "settings", label: "Site Controls" },
@@ -897,7 +909,8 @@
     if (state.activeTab === "overview") panelHtml = renderOverviewTab(allProjects, settings);
     else if (state.activeTab === "reviews") panelHtml = renderReviewsTab();
     else if (state.activeTab === "users" && isDevAdmin) panelHtml = renderUsersTab(user);
-    else if (state.activeTab === "projects") panelHtml = renderProjectsTab(settings);
+    else if (state.activeTab === "projects") panelHtml = renderProjectsTab(settings, "projects");
+    else if (state.activeTab === "products") panelHtml = renderProjectsTab(settings, "products");
     else if (state.activeTab === "ops") panelHtml = renderOpsTab();
     else panelHtml = renderSettingsTab(settings);
 
