@@ -4,6 +4,12 @@
   "installCommand": "npm ci",
   "buildCommand": "npm run build",
   "outputDirectory": ".",
+  "rewrites": [
+    {
+      "source": "/sb-proxy/:path*",
+      "destination": "https://iudpuutgfgcwzccvtrkf.supabase.co/:path*"
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",

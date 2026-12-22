@@ -5,8 +5,17 @@
    * Paste your Project URL and Anon Public Key from:
    * Supabase Dashboard -> Project Settings -> API
    */
+  const DIRECT_SUPABASE_URL = "https://iudpuutgfgcwzccvtrkf.supabase.co";
+  const isHostedOrigin =
+    typeof window !== "undefined" &&
+    window.location &&
+    window.location.protocol === "https:" &&
+    window.location.hostname !== "localhost" &&
+    window.location.hostname !== "127.0.0.1";
+
   const SUPABASE_CONFIG = {
-    url: "https://iudpuutgfgcwzccvtrkf.supabase.co",
+    url: isHostedOrigin ? window.location.origin + "/sb-proxy" : DIRECT_SUPABASE_URL,
+    directUrl: DIRECT_SUPABASE_URL,
     anonKey: "sb_publishable_LnW4zuX6FWTq_LSZBk40_w_QJy_WOcr",
   };
 
@@ -19,7 +28,7 @@
       Boolean(anonKey) &&
       !url.startsWith("YOUR_") &&
       !anonKey.startsWith("YOUR_") &&
-      /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url)
+      (/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url) || url.endsWith("/sb-proxy"))
     );
   }
 
