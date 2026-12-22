@@ -925,6 +925,39 @@
     }
   }
 
+  function loadScriptOnce(src) {
+    return new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = src;
+      s.async = true;
+      s.onload = () => resolve(true);
+      s.onerror = () => reject(new Error(`Failed to load ${src}`));
+      document.head.appendChild(s);
+    });
+  }
+
+  async function loadSupabaseSdk() {
+    if (window.supabase && typeof window.supabase.createClient === "function") {
+      return window.supabase;
+    }
+    const cdns = [
+      "js/vendor/supabase.min.js",
+      "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js",
+      "https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.min.js",
+    ];
+    for (const url of cdns) {
+      try {
+        await loadScriptOnce(url);
+        if (window.supabase && typeof window.supabase.createClient === "function") {
+          return window.supabase;
+        }
+      } catch {
+        // Try next CDN
+      }
+    }
+    throw new Error("Unable to load Supabase SDK from CDN.");
+  }
+
   async function initSupabaseCloud() {
     if (!cloudConfigured) {
       sbReady = true;
@@ -941,9 +974,9 @@
     }, 6000);
 
     try {
-      const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2");
+      const sbSdk = await loadSupabaseSdk();
       const cfg = window.IEDC_SUPABASE_CONFIG;
-      sbClient = createClient(cfg.url, cfg.anonKey, {
+      sbClient = sbSdk.createClient(cfg.url, cfg.anonKey, {
         auth: {
           persistSession: true,
           autoRefreshToken: true,
