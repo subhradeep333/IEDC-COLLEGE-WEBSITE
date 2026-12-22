@@ -826,8 +826,8 @@
                 publishedResult.cloudError
                   ? `<span class="font-medium text-destructive">Cloud sync warning: ${escapeHtml(publishedResult.cloudError)}</span>`
                   : publishedResult.cloudSynced
-                    ? "Synced to Cloud Firestore. It is visible to you in My Prototypes and to Developer Admins for approval before appearing on the public showcase."
-                    : "Syncing submission to Cloud Firestore…"
+                    ? "Synced to Supabase. It is visible to you in My Prototypes and to Developer Admins for approval before appearing on the public showcase."
+                    : "Syncing submission to Supabase…"
               }
             </p>
               ${
@@ -1195,7 +1195,7 @@
               : `
             <button type="submit" ${isSubmittingWizard ? "disabled" : ""} class="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-md bg-lab px-4 text-xs font-medium text-white hover:bg-lab/90 disabled:opacity-60">
               ${ICONS.plusCircle("size-3.5")}
-              <span>${isSubmittingWizard ? "Submitting to Firebase…" : isCommercial ? "Submit Commercialized Project" : "Submit Regular Project"}</span>
+              <span>${isSubmittingWizard ? "Submitting to Supabase…" : isCommercial ? "Submit Commercialized Project" : "Submit Regular Project"}</span>
             </button>
           `
           }

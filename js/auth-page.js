@@ -654,10 +654,10 @@
             <div class="rounded-2xl border border-lab/30 bg-lab-soft/45 p-6">
               <div class="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-lab">
                 ${ICONS.shieldCheck("size-4")}
-                <span>Cloud Firestore + Auth Active</span>
+                <span>Cloud Supabase + Auth Active</span>
               </div>
               <p class="mt-2 text-sm leading-relaxed text-muted-foreground">
-                Student accounts, saved reference builds, and equipment reservations are encrypted and stored in your Firebase project.
+                Student accounts, saved reference builds, and project submissions are synced in your Supabase PostgreSQL database.
               </p>
             </div>
           `
@@ -668,7 +668,7 @@
                 <span>Local Lab Workbench Mode</span>
               </div>
               <p class="mt-2 text-sm leading-relaxed text-muted-foreground">
-                Create a student or faculty account on the left, or configure Firebase credentials in <code class="rounded bg-card px-1.5 py-0.5 font-mono text-[11px] text-foreground">js/firebase-config.js</code> to sync registrations, project dossiers, and reservations in Cloud Firestore.
+                Create a student or faculty account on the left, or configure Supabase credentials in <code class="rounded bg-card px-1.5 py-0.5 font-mono text-[11px] text-foreground">js/supabase-config.js</code> to sync registrations and project dossiers in Supabase.
               </p>
             </div>
           `

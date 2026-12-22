@@ -8,7 +8,7 @@
     "dev": "python3 -m http.server 3000",
     "copy:vendor": "node scripts/copy-vendor.mjs",
     "validate": "node scripts/validate-projects.mjs",
-    "check:js": "node --check js/developers-data.js && node --check js/data.js && node --check js/firebase-config.js && node --check js/auth.js && node --check js/motion.js && node --check js/shared.js && node --check js/home.js && node --check js/project.js && node --check js/lab.js && node --check js/auth-page.js && node --check js/profile.js && node --check js/developers.js && node --check js/products.js && node --check js/admin.js",
+    "check:js": "node --check js/developers-data.js && node --check js/data.js && node --check js/supabase-config.js && node --check js/auth.js && node --check js/motion.js && node --check js/shared.js && node --check js/home.js && node --check js/project.js && node --check js/lab.js && node --check js/auth-page.js && node --check js/profile.js && node --check js/developers.js && node --check js/products.js && node --check js/admin.js",
     "build": "npm run copy:vendor && npm run build:css && npm run validate && npm run check:js"
   },
   "engines": {
