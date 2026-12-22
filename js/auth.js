@@ -855,6 +855,53 @@
       return appProfile;
     }
 
+    const ov = overrides || {};
+    const emailLower = String(existing.email || authUser.email || "").trim().toLowerCase();
+    let stashedId = null;
+    try {
+      const rawPending = window.localStorage.getItem("iedc_pending_id_card_v1");
+      if (rawPending) {
+        const parsed = JSON.parse(rawPending);
+        if (parsed && String(parsed.email || "").toLowerCase() === emailLower) {
+          stashedId = parsed;
+          window.localStorage.removeItem("iedc_pending_id_card_v1");
+        }
+      }
+    } catch {
+      // Ignore storage error
+    }
+
+    const patchIdNum = String(ov.collegeIdNumber || (stashedId && stashedId.collegeIdNumber) || "").trim().slice(0, 40);
+    const patchIdImg = String(ov.idCardImage || (stashedId && stashedId.idCardImage) || "").trim();
+    const shouldApplyId =
+      existing.id_verification_status === "Not Submitted" &&
+      patchIdNum.length >= 2 &&
+      isValidIdDataUrl(patchIdImg);
+
+    const dbPatch = {};
+    if (shouldApplyId) {
+      dbPatch.college_id_number = patchIdNum;
+      dbPatch.id_card_image = patchIdImg;
+      dbPatch.id_verification_status = "Pending Review";
+    }
+    if (ov.focus && !existing.focus) {
+      dbPatch.focus = String(ov.focus).trim().slice(0, 400);
+    }
+    if (Object.keys(dbPatch).length > 0) {
+      dbPatch.updated_at = new Date().toISOString();
+      const { data: updated } = await sb
+        .from("users")
+        .update(dbPatch)
+        .eq("uid", uid)
+        .select("*")
+        .single();
+      if (updated) {
+        const updatedProfile = mapDbUserToApp(updated);
+        await syncMemberDirectoryRow(sb, uid, updatedProfile);
+        return updatedProfile;
+      }
+    }
+
     const appProfile = mapDbUserToApp(existing);
     await syncMemberDirectoryRow(sb, uid, appProfile);
     return appProfile;
@@ -1355,7 +1402,10 @@
     return state.submittedBuilds || [];
   }
 
-  function getAllProjects() {
+  function getAllProjects(options) {
+    const opts = options || {};
+    const includeHidden = Boolean(opts.includeHidden);
+    const includeUnapproved = Boolean(opts.includeUnapproved);
     const builtin =
       window.IEDC && Array.isArray(window.IEDC.HARDWARE_PROJECTS)
         ? window.IEDC.HARDWARE_PROJECTS
@@ -1363,9 +1413,16 @@
     const settings = getSiteSettings();
     const hiddenSet = new Set(settings.hiddenBuiltinSlugs || []);
     const overrides = settings.projectOverrides || {};
-    const merged = [...getSubmittedBuilds(), ...builtin].filter(
-      (p) => p && p.slug && !hiddenSet.has(p.slug)
-    );
+    const merged = [...getSubmittedBuilds(), ...builtin].filter((p) => {
+      if (!p || !p.slug) return false;
+      if (!includeHidden && hiddenSet.has(p.slug)) return false;
+      if (!includeUnapproved && p.trackingStatus) {
+        if (p.trackingStatus !== "Approved" && p.trackingStatus !== "Published") {
+          return false;
+        }
+      }
+      return true;
+    });
     return merged.map((p) => {
       const ov = overrides[p.slug];
       if (!ov) return p;
@@ -1502,6 +1559,7 @@
               batchYear: input.batchYear || (accountType === "faculty" ? 2024 : 2027),
               role: input.role || (accountType === "faculty" ? "Faculty Mentor" : "Student Builder"),
               accountType,
+              collegeIdNumber: String(input.collegeIdNumber || "").trim().slice(0, 40),
             },
           },
         });
@@ -1512,6 +1570,20 @@
           attachUserListeners(data.user.id);
           notify();
           return { ok: true, user: profile };
+        }
+        if (input.collegeIdNumber && isValidIdDataUrl(input.idCardImage)) {
+          try {
+            window.localStorage.setItem(
+              "iedc_pending_id_card_v1",
+              JSON.stringify({
+                email,
+                collegeIdNumber: String(input.collegeIdNumber).trim().slice(0, 40),
+                idCardImage: input.idCardImage,
+              })
+            );
+          } catch {
+            // Ignore storage quota error
+          }
         }
         return {
           ok: true,
@@ -2405,6 +2477,7 @@
       try {
         const dbPatch = {
           tracking_status: next.trackingStatus,
+          project_type: next.projectType === "commercial" ? "commercial" : "normal",
           status: next.status,
           product: next.projectType === "commercial" ? next.product || null : null,
           academic_review: next.projectType === "normal" ? next.academicReview || null : null,

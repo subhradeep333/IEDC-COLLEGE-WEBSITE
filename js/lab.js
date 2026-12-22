@@ -1246,6 +1246,13 @@
   }
 
   function getStudentSubmitEligibility() {
+    const settings =
+      window.IEDCAuth && typeof window.IEDCAuth.getSiteSettings === "function"
+        ? window.IEDCAuth.getSiteSettings()
+        : null;
+    if (settings && settings.submissionsOpen === false) {
+      return { allowed: false, reason: "paused", user: window.IEDCAuth.getUser() };
+    }
     const authUser = window.IEDCAuth ? window.IEDCAuth.getUser() : null;
     if (!authUser || !(authUser.uid || authUser.id)) {
       return { allowed: false, reason: "guest", user: null };
@@ -1268,12 +1275,26 @@
     if (!toolkitRoot) return;
 
     const eligibility = getStudentSubmitEligibility();
-    lastAuthGateKey = eligibility.user
-      ? `${eligibility.user.uid || eligibility.user.id}:${eligibility.user.accountType || "student"}`
-      : "guest";
+    lastAuthGateKey = eligibility.reason === "paused"
+      ? "paused"
+      : eligibility.user
+        ? `${eligibility.user.uid || eligibility.user.id}:${eligibility.user.accountType || "student"}`
+        : "guest";
 
     const gateHtml = !eligibility.allowed
-      ? eligibility.reason === "faculty"
+      ? eligibility.reason === "paused"
+        ? `
+          <div class="rounded-xl border border-copper/35 bg-copper-soft/45 p-6 text-center space-y-3">
+            <div class="mx-auto inline-flex size-10 items-center justify-center rounded-full bg-copper-soft text-copper">
+              ${ICONS.alertCircle("size-5")}
+            </div>
+            <h3 class="font-heading text-base font-bold text-foreground">Project Submissions Temporarily Paused</h3>
+            <p class="mx-auto max-w-md text-xs leading-relaxed text-muted-foreground">
+              The IEDC Developer Admin has temporarily paused new build submissions. Check back soon or browse published builds.
+            </p>
+          </div>
+        `
+        : eligibility.reason === "faculty"
         ? `
           <div class="rounded-xl border border-copper/35 bg-copper-soft/45 p-6 text-center space-y-3">
             <div class="mx-auto inline-flex size-10 items-center justify-center rounded-full bg-copper-soft text-copper">
@@ -1609,15 +1630,45 @@
   renderToolkitTabs();
 
   if (window.IEDCAuth) {
+    if (resubmitSlug && !resubmitSource && typeof window.IEDCAuth.ready === "function") {
+      window.IEDCAuth.ready().then(() => {
+        const loaded = window.IEDCAuth.getSubmittedBuilds().find((b) => b && b.slug === resubmitSlug);
+        if (loaded && !wizardDraft.title) {
+          wizardDraft.projectType = loaded.projectType === "commercial" ? "commercial" : "normal";
+          wizardDraft.title = loaded.title || "";
+          wizardDraft.domain = loaded.domain || REGULAR_CATEGORIES[0];
+          wizardDraft.status = loaded.status || "Prototype";
+          wizardDraft.year = loaded.year || 2026;
+          wizardDraft.tagline = loaded.tagline || "";
+          wizardDraft.problemStatement = loaded.problemStatement || "";
+          wizardDraft.teamLeader = loaded.authorName || (loaded.team && loaded.team[0] && loaded.team[0].name) || "";
+          wizardDraft.semester = loaded.semester || "S6 · IEDC";
+          wizardDraft.mentor = loaded.mentor || "";
+          wizardDraft.primaryPlatform = loaded.primaryPlatform || "";
+          wizardDraft.githubUrl = (loaded.links && loaded.links.github) || "";
+          wizardDraft.demoVideoUrl = (loaded.links && loaded.links.demoVideo) || "";
+          wizardDraft.coverImage = loaded.coverImage || wizardDraft.coverImage;
+          if (loaded.product) {
+            wizardDraft.productTitle = loaded.product.productTitle || "";
+            wizardDraft.orderOption = loaded.product.listingStage || "Quote / Request";
+            wizardDraft.leadTime = loaded.product.leadTime || "5–7 business days";
+            wizardDraft.warranty = loaded.product.warranty || "6-month IEDC lab warranty";
+          }
+          renderToolkitTabs();
+        }
+      });
+    }
     window.IEDCAuth.subscribe(() => {
       renderHeader("lab");
       syncHeroMetrics();
       renderBayConsole();
       renderSafetySection();
       const nextEligibility = getStudentSubmitEligibility();
-      const nextKey = nextEligibility.user
-        ? `${nextEligibility.user.uid || nextEligibility.user.id}:${nextEligibility.user.accountType || "student"}`
-        : "guest";
+      const nextKey = nextEligibility.reason === "paused"
+        ? "paused"
+        : nextEligibility.user
+          ? `${nextEligibility.user.uid || nextEligibility.user.id}:${nextEligibility.user.accountType || "student"}`
+          : "guest";
       if (nextKey !== lastAuthGateKey) {
         renderToolkitTabs();
       }

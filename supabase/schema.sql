@@ -183,8 +183,21 @@ create policy "users_insert" on public.users
 
 drop policy if exists "users_update" on public.users;
 create policy "users_update" on public.users
-  for update using (
-    auth.uid() = uid or public.is_approved_faculty() or public.is_developer_admin()
+  for update
+  to authenticated
+  using (
+    (select auth.uid()) = uid
+    or public.is_approved_faculty()
+    or public.is_developer_admin()
+  )
+  with check (
+    public.is_developer_admin()
+    or public.is_approved_faculty()
+    or (
+      (select auth.uid()) = uid
+      and faculty_approved = false
+      and id_verification_status in ('Not Submitted', 'Pending Review')
+    )
   );
 
 drop policy if exists "users_delete" on public.users;
@@ -228,10 +241,20 @@ create policy "projects_insert" on public.projects
 
 drop policy if exists "projects_update" on public.projects;
 create policy "projects_update" on public.projects
-  for update using (
+  for update
+  to authenticated
+  using (
     public.is_developer_admin()
     or public.is_approved_faculty()
-    or auth.uid() = author_uid
+    or (select auth.uid()) = author_uid
+  )
+  with check (
+    public.is_developer_admin()
+    or public.is_approved_faculty()
+    or (
+      (select auth.uid()) = author_uid
+      and tracking_status = 'Pending Review'
+    )
   );
 
 drop policy if exists "projects_delete" on public.projects;
@@ -302,3 +325,55 @@ alter publication supabase_realtime add table public.site_settings;
 alter publication supabase_realtime add table public.member_directory;
 alter publication supabase_realtime add table public.users;
 alter publication supabase_realtime add table public.product_orders;
+
+-- 11. Auto-create public.users & public.member_directory on auth.users signup
+create or replace function public.handle_new_auth_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_meta jsonb := coalesce(new.raw_user_meta_data, '{}'::jsonb);
+  v_email text := lower(coalesce(new.email, ''));
+  v_name text := left(coalesce(nullif(trim(v_meta->>'full_name'), ''), nullif(trim(v_meta->>'name'), ''), split_part(v_email, '@', 1), 'Lab Member'), 100);
+  v_account_type text := case when v_meta->>'accountType' = 'faculty' then 'faculty' else 'student' end;
+  v_dept text := left(coalesce(nullif(trim(v_meta->>'department'), ''), 'Electronics & Communication Engineering (ECE)'), 120);
+  v_role text := left(coalesce(nullif(trim(v_meta->>'role'), ''), case when v_account_type = 'faculty' then 'Faculty Mentor' else 'Student Builder' end), 80);
+  v_batch integer := coalesce(nullif(v_meta->>'batchYear', '')::integer, case when v_account_type = 'faculty' then 2024 else 2027 end);
+  v_avatar text := coalesce(nullif(trim(v_meta->>'avatar_url'), ''), nullif(trim(v_meta->>'picture'), ''), '');
+  v_college_id text := left(coalesce(nullif(trim(v_meta->>'collegeIdNumber'), ''), ''), 40);
+  v_now timestamptz := now();
+begin
+  if v_batch < 2020 or v_batch > 2040 then
+    v_batch := 2027;
+  end if;
+
+  insert into public.users (
+    uid, name, email, department, batch_year, role, account_type, faculty_approved,
+    avatar_url, college_id_number, id_verification_status, clearance_level, joined_at, created_at, updated_at
+  )
+  values (
+    new.id, v_name, v_email, v_dept, v_batch, v_role, v_account_type, false,
+    v_avatar, v_college_id, 'Not Submitted', 'Orientation Pending', to_char(v_now, 'YYYY-MM-DD'), v_now, v_now
+  )
+  on conflict (uid) do nothing;
+
+  insert into public.member_directory (
+    uid, name, department, batch_year, role, account_type, faculty_approved,
+    avatar_url, clearance_level, id_verification_status, updated_at
+  )
+  values (
+    new.id, v_name, v_dept, v_batch, v_role, v_account_type, false,
+    v_avatar, 'Orientation Pending', 'Not Submitted', v_now
+  )
+  on conflict (uid) do nothing;
+
+  return new;
+end;
+$$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute function public.handle_new_auth_user();
