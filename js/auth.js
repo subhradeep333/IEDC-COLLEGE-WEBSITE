@@ -792,8 +792,24 @@
       const ov = overrides || {};
       const meta = authUser.user_metadata || {};
       const email = String(ov.email || authUser.email || "").trim().toLowerCase().slice(0, 160);
+      let pendingRole = "";
+      try {
+        pendingRole = window.localStorage.getItem("iedc_oauth_pending_role_v1") || "";
+        window.localStorage.removeItem("iedc_oauth_pending_role_v1");
+      } catch {
+        // Ignore storage error
+      }
       const accountType =
-        ov.accountType === "faculty" || meta.accountType === "faculty" ? "faculty" : "student";
+        ov.accountType === "faculty" || meta.accountType === "faculty" || pendingRole === "faculty"
+          ? "faculty"
+          : "student";
+      if (accountType === "faculty") {
+        const domainCheck = validateOfficialFacultyEmail(email);
+        if (!domainCheck.ok) {
+          await sb.auth.signOut();
+          throw new Error(domainCheck.error);
+        }
+      }
       const hasId = Boolean(ov.collegeIdNumber && isValidIdDataUrl(ov.idCardImage));
       const nowIso = new Date().toISOString();
       const guestSlugs = Array.isArray(state.guestSavedSlugs) ? state.guestSavedSlugs : [];
@@ -801,7 +817,7 @@
 
       const dbPayload = {
         uid,
-        name: String(ov.name || meta.name || email.split("@")[0] || "Lab Member").trim().slice(0, 100),
+        name: String(ov.name || meta.full_name || meta.name || email.split("@")[0] || "Lab Member").trim().slice(0, 100),
         email,
         department: String(ov.department || meta.department || "Electronics & Communication Engineering (ECE)").trim().slice(0, 120),
         batch_year: clampInt(ov.batchYear || meta.batchYear, 2020, 2040, accountType === "faculty" ? 2024 : 2027),
@@ -811,7 +827,7 @@
         focus: String(ov.focus || "").trim().slice(0, 400),
         github_url: String(ov.githubUrl || "").trim().slice(0, 200),
         linkedin_url: String(ov.linkedinUrl || "").trim().slice(0, 200),
-        avatar_url: String(ov.avatarUrl || "").trim(),
+        avatar_url: String(ov.avatarUrl || meta.avatar_url || meta.picture || "").trim(),
         college_id_number: String(ov.collegeIdNumber || "").trim().slice(0, 40),
         id_card_image: isValidIdDataUrl(ov.idCardImage) ? ov.idCardImage : "",
         id_verification_status: hasId ? "Pending Review" : "Not Submitted",
@@ -1685,7 +1701,37 @@
   }
   async function sendEmailSignInLink() { return { ok: false, error: "Use password sign-in." }; }
   async function completeEmailSignInLink() { return { ok: false, error: "Use password sign-in." }; }
-  async function signInWithGoogle() { return { ok: false, error: "Use email & password sign-in." }; }
+  async function signInWithGoogle(opts) {
+    if (!cloudConfigured) {
+      return { ok: false, error: "Supabase must be configured to use Google Sign-In." };
+    }
+    await readyPromise;
+    if (!sbClient) {
+      return { ok: false, error: cloudInitError || "Supabase is not initialized." };
+    }
+    const role =
+      opts && (opts.role === "faculty" || opts.expectedRole === "faculty")
+        ? "faculty"
+        : "student";
+    const redirectTo = window.location.origin + "/profile.html";
+    try {
+      try {
+        window.localStorage.setItem("iedc_oauth_pending_role_v1", role);
+      } catch {
+        // Ignore storage error
+      }
+      const { data, error } = await sbClient.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo },
+      });
+      if (error) {
+        return { ok: false, error: formatSupabaseError(error, "Google sign-in failed.") };
+      }
+      return { ok: true, redirecting: true, url: data && data.url };
+    } catch (err) {
+      return { ok: false, error: formatSupabaseError(err, "Google sign-in failed.") };
+    }
+  }
   async function resendVerificationEmail() { return { ok: true }; }
   function signInDemo() { return { ok: false, error: "Sign in with your registered account." }; }
 

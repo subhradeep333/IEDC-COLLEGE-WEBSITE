@@ -798,11 +798,14 @@
         isSubmitting = true;
         render();
         const res = await auth.signInWithGoogle({ expectedRole: selectedRole });
-        isSubmitting = false;
         if (res.ok) {
-          window.location.href =
-          selectedRole === "developer" ? "admin.html" : "profile.html";
+          if (!res.redirecting) {
+            isSubmitting = false;
+            window.location.href =
+              selectedRole === "developer" ? "admin.html" : "profile.html";
+          }
         } else {
+          isSubmitting = false;
           formError = res.error;
           render();
         }
