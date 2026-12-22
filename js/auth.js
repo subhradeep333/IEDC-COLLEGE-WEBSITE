@@ -2242,6 +2242,16 @@
     }
     if (cloudConfigured && sbClient) {
       try {
+        const { data: sessionData } = await sbClient.auth.getSession();
+        if (!sessionData || !sessionData.session) {
+          return {
+            ok: false,
+            error:
+              "No active Supabase session. Sign out and sign in again (with subhradeep / 12345678 after removing any conflicting subradeeproychowdhury@gmail.com user, or via Google as subradeeproychowdhury@gmail.com).",
+            students: [],
+            items: [],
+          };
+        }
         const { data, error } = await sbClient
           .from("users")
           .select("*")
@@ -2311,6 +2321,15 @@
     if (!canManageSpotlight()) return { ok: false, error: "Admin or Faculty access required.", users: [] };
     if (cloudConfigured && sbClient) {
       try {
+        const { data: sessionData } = await sbClient.auth.getSession();
+        if (!sessionData || !sessionData.session) {
+          return {
+            ok: false,
+            error:
+              "No active Supabase session. Sign out and sign in again with a live Supabase account.",
+            users: [],
+          };
+        }
         const { data, error } = await sbClient.from("users").select("*").order("created_at", { ascending: false });
         if (error) return { ok: false, error: formatSupabaseError(error, "Unable to list users."), users: [] };
         return { ok: true, users: (data || []).map(mapDbUserToApp) };
