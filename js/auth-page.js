@@ -1250,6 +1250,13 @@
           render();
           return;
         }
+        if (result.needsEmailConfirmation) {
+          resetNotice =
+            result.message ||
+            "Account created! Check your inbox to confirm your email, then sign in.";
+          render();
+          return;
+        }
         window.location.href =
           selectedRole === "developer" ? "admin.html" : "profile.html";
       });
